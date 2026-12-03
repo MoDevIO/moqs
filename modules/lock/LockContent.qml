@@ -73,6 +73,12 @@ Item {
         onClicked: root.focusInput()
     }
 
+    LockBattery {
+        anchors.top: parent.top
+        anchors.right: parent.right
+        anchors.margins: 32
+    }
+
     ColumnLayout {
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.verticalCenter: parent.verticalCenter
