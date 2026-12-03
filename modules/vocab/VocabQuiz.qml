@@ -611,9 +611,10 @@ ColumnLayout {
 
         Text {
             Layout.fillWidth: true
-            text: root.added
+            // A change the server turned down (only admins add words), or what was done.
+            text: Vocab.refusal || root.added
             elide: Text.ElideRight
-            color: Config.colours.muted
+            color: Vocab.refusal ? Config.colours.red : Config.colours.muted
             font.family: Config.font.family
             font.pointSize: Config.font.small
         }

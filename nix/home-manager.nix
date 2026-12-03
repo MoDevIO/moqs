@@ -44,7 +44,15 @@ let
             updates = lib.filterAttrs (_: v: v != null) { inherit (cfg.updates) flake host; };
             capture.ocr = cfg.capture.ocrLanguages;
           }
-          // lib.optionalAttrs (cfg.vocab.server != null) { vocab.server = cfg.vocab.server; }
+          // lib.optionalAttrs (cfg.vocab.server != null) {
+            vocab = {
+              inherit (cfg.vocab) server;
+            }
+            // lib.optionalAttrs (cfg.vocab.tokenCommand != null) { inherit (cfg.vocab) tokenCommand; }
+            // lib.optionalAttrs (cfg.vocab.tokenFile != null) {
+              tokenCommand = "cat ${lib.escapeShellArg cfg.vocab.tokenFile}";
+            };
+          }
         )
       )
     } $out/settings.json

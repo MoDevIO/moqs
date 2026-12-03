@@ -15,8 +15,8 @@ import qs.config
 // it right"), say a synonym the list doesn't have: the Again is taken back and it's rated.
 // The last answer can be undone too (undoLast(), Ctrl+Z as in Anki): the word is asked again.
 //
-// If the server can't be reached, the lock and games let through rather than shut out, and
-// the pane says why (Vocab.serverError).
+// If the server can't be reached (or won't take the token), the lock and games let through
+// rather than shut out, and the pane says why (Vocab.serverError).
 QtObject {
     id: root
 
@@ -80,7 +80,7 @@ QtObject {
             } else if (status === 409) {
                 // Out of step with the server (an answer elsewhere went first): ask again.
                 start();
-            } else if (status === 0 || status >= 500) {
+            } else if (status === 0 || status === 401 || status === 403 || status >= 500) {
                 fail();
             }
         });

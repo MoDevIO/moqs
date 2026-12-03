@@ -158,6 +158,23 @@ in
     '';
   };
 
+  vocab.tokenFile = mkOption {
+    type = types.nullOr types.str;
+    default = null;
+    example = "/run/secrets/moqs-vocab-token";
+    description = ''
+      File containing the API token of your account on the vocabulary server
+      (`moqs-vocab user token NAME shell` there). Read at runtime, so it stays out of the Nix store.
+    '';
+  };
+
+  vocab.tokenCommand = mkOption {
+    type = types.nullOr types.str;
+    default = null;
+    example = "pass show moqs-vocab";
+    description = "Command printing the vocabulary server's API token on its first line. Alternative to `vocab.tokenFile`.";
+  };
+
   ai = {
     enable = mkEnableOption "a language model behind an OpenAI-compatible API, for the launcher's assistant (Tab) and mnemonics for hard vocabulary words";
 

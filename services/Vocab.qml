@@ -11,7 +11,10 @@ import qs.config
 // "http://worker-03"), which also has a web app for it: words, schedule (Anki's, with
 // FSRS-6), settings, stats and the answer log are kept there, sessions run there
 // (VocabSession), and this follows its API and events, so practising in the web app shows
-// here at once. Without a server set there are no words.
+// here at once. Without a server set there are no words. The server has accounts: this
+// logs in with an API token of one (settings.json vocab.token or vocab.tokenCommand, the Nix
+// options services.moqs.vocab.tokenFile or tokenCommand; made on the server with
+// `moqs-vocab user token NAME shell`), and works on that account's progress.
 //
 // Words are lines "word = translation" in the server's vocab.txt; "," "/" or ";" separates
 // answers that each count, a part in brackets may be left out, after " # " comes a note
@@ -44,11 +47,19 @@ Singleton {
 
     // The moqs-vocab server, or "" when none is set.
     readonly property string server: Settings.vocabServer
+    // The account's API token there, or "".
+    readonly property string token: Settings.vocabToken
+    // For curl: the token from the environment, so it isn't in the command line.
+    readonly property var curlAuth: token ? ["--variable", "%MOQS_VOCAB_TOKEN", "--expand-header", "Authorization: Bearer {{MOQS_VOCAB_TOKEN}}"] : []
     // The server's /api/state and /api/stats, as last heard; null until then.
     property var serverState: null
     property var serverStats: null
     // Why the server can't be used right now, or "".
     property string serverError
+    // Why the server turned down a change (adding a word, say), for a while, or "".
+    property string refusal
+    // The server last said 401: no account (or a token it doesn't take).
+    property bool unauthorized
 
     // [{ front, back, hint, mnemonic, section, line }], line being its index in vocab.txt, section
     // the comment heading it, hint its note (e.g. grammar) and mnemonic its mnemonic.
@@ -143,7 +154,10 @@ Singleton {
             return false;
         cards = [...cards, { front, back, hint: "", mnemonic: "", section: cards[cards.length - 1]?.section ?? "", line: -1 }];
         version++;
-        api("POST", "/api/cards", { front, back }, () => fetchCards.restart());
+        api("POST", "/api/cards", { front, back }, (status, r) => {
+            root.refuse(status, r);
+            fetchCards.restart();
+        });
         return true;
     }
 
@@ -158,7 +172,10 @@ Singleton {
         list[i] = Object.assign({}, list[i], { mnemonic });
         cards = list;
         version++;
-        api("PUT", "/api/cards/mnemonic", { front: card.front, back: card.back, mnemonic }, () => fetchCards.restart());
+        api("PUT", "/api/cards/mnemonic", { front: card.front, back: card.back, mnemonic }, (status, r) => {
+            root.refuse(status, r);
+            fetchCards.restart();
+        });
         return list[i];
     }
 
@@ -166,7 +183,7 @@ Singleton {
         cards = cards.filter(c => !(c.front === card.front && c.back === card.back));
         version++;
         // Qt's XMLHttpRequest sends no body with DELETE.
-        remover.command = ["curl", "-sS", "--max-time", "15", "-X", "DELETE", "-H", "Content-Type: application/json", "--data-binary", JSON.stringify({ front: card.front, back: card.back }), `${server}/api/cards`];
+        remover.command = ["curl", "-sS", "--max-time", "15", "-w", "\n%{http_code}", "-X", "DELETE", ...curlAuth, "-H", "Content-Type: application/json", "--data-binary", JSON.stringify({ front: card.front, back: card.back }), `${server}/api/cards`];
         remover.running = true;
     }
 
@@ -185,6 +202,14 @@ Singleton {
     }
 
     // ---- The server
+
+    // A change turned down (403: only admins add, correct and remove words) is said for a while.
+    function refuse(status: int, r: var): void {
+        if (status !== 400 && status !== 403 && status !== 409)
+            return;
+        refusal = r?.error ?? `${server} answered ${status}`;
+        refusalTimer.restart();
+    }
 
     // Calls the server's API: done(status, the JSON reply or null), status 0 when it can't be
     // reached in time (or no server is set).
@@ -205,8 +230,11 @@ Singleton {
             } catch (e) {}
             if (url !== root.server)
                 return;
+            root.unauthorized = xhr.status === 401;
             if (xhr.status === 0)
                 root.serverError = `Can't reach ${url}`;
+            else if (xhr.status === 401)
+                root.serverError = root.token ? `${url} doesn't take the token (vocab.token): ${r?.error ?? "401"}` : `${url} wants an account: set an API token (services.moqs.vocab.tokenFile; moqs-vocab user token NAME shell on the server)`;
             else if (xhr.status >= 500)
                 root.serverError = r?.error ?? `${url} answered ${xhr.status}`;
             else
@@ -216,6 +244,8 @@ Singleton {
         };
         xhr.open(method, `${url}${path}`);
         xhr.timeout = 15000;
+        if (root.token)
+            xhr.setRequestHeader("Authorization", `Bearer ${root.token}`);
         if (body !== null && body !== undefined)
             xhr.setRequestHeader("Content-Type", "application/json");
         xhr.send(body === null || body === undefined ? "" : JSON.stringify(body));
@@ -254,12 +284,16 @@ Singleton {
         version++;
     }
 
-    // Another server (or none): nothing of the last one stays.
-    onServerChanged: {
+    // Another server or account (or none): nothing of the last one stays.
+    onTokenChanged: reset()
+    onServerChanged: reset()
+
+    function reset(): void {
         events.running = false;
         serverState = null;
         serverStats = null;
         serverError = "";
+        unauthorized = false;
         cards = [];
         sched = {};
         version++;
@@ -291,7 +325,10 @@ Singleton {
         onTriggered: root.api("GET", "/api/state", null, (status, r) => {
             if (status === 200)
                 root.takeState(r);
-            if (!events.running && root.server !== "")
+            // Not logged in: the events wouldn't come either; try again in a while.
+            if (status === 401)
+                reconnect.start();
+            else if (!events.running && root.server !== "")
                 events.running = true;
         })
     }
@@ -318,7 +355,8 @@ Singleton {
 
         property string event
 
-        command: ["curl", "-sSN", "--connect-timeout", "10", "--keepalive-time", "30", `${root.server}/api/events`]
+        command: ["curl", "-sSNf", "--connect-timeout", "10", "--keepalive-time", "30", ...root.curlAuth, `${root.server}/api/events`]
+        environment: ({ MOQS_VOCAB_TOKEN: root.token })
         stdout: SplitParser {
             onRead: line => {
                 if (line.startsWith("event:"))
@@ -338,7 +376,7 @@ Singleton {
     Timer {
         id: reconnect
 
-        interval: 5000
+        interval: root.unauthorized ? 60000 : 5000
         onTriggered: if (root.server !== "")
             fetchState.restart()
     }
@@ -346,7 +384,26 @@ Singleton {
     Process {
         id: remover
 
-        onExited: fetchCards.restart()
+        environment: ({ MOQS_VOCAB_TOKEN: root.token })
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const lines = text.trim().split("\n");
+                const status = parseInt(lines.pop());
+                let r = null;
+                try {
+                    r = JSON.parse(lines.join("\n"));
+                } catch (e) {}
+                root.refuse(status, r);
+                fetchCards.restart();
+            }
+        }
+    }
+
+    Timer {
+        id: refusalTimer
+
+        interval: 8000
+        onTriggered: root.refusal = ""
     }
 
     // notify-send waits for a click on the notification and prints the action.
