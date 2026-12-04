@@ -278,29 +278,39 @@ It doesn't need the Home Manager part. Under the hood it's greetd running Quicks
 
 ## Themes
 
-`services.moqs.theme` restyles the shell (and the login screen) with someone else's files:
-they replace the shell's own when the configuration is built.
+`services.moqs.themeFolder` is a folder of themes, one folder each. The control centre's
+Theme tile lists them, with Default (no theme), and picking one restarts the shell in it.
+The folder is read at runtime, so themes can come and go without a rebuild:
 
 ```nix
-# A flake input locks itself; `nix flake update hk-shell` picks up new commits.
-inputs.hk-shell = { url = "git+https://example.org/you/hk-shell"; flake = false; };
-services.moqs.theme = inputs.hk-shell;
-
-# Or a flake reference string, fetched with builtins.fetchTree. Flakes evaluate purely, so
-# it has to be locked: ?rev= for git, ?narHash= for path: and tarballs.
-services.moqs.theme = "git+file:///home/you/hk-shell?rev=<commit>";
+services.moqs.themeFolder = "/home/you/moqs-themes";
 ```
 
-A theme is a directory laid over the shell:
+```
+moqs-themes/
+├── hk-shell/          a theme: a whole fork of moqs…
+│   ├── background.png …and its wallpaper
+│   ├── config/ modules/ assets/
+└── tiny/
+    └── theme/config/Theme.qml   …or just the files it changes
+```
+
+When the shell starts (through `launch.sh`), the picked theme's files are laid over the
+shell's in a copy under `~/.cache/moqs/themes/`, and the shell runs from there:
 
 - with a `theme/` folder, everything in it, mirroring the shell's layout;
 - otherwise its `config/`, `modules/` and `assets/` folders, so a whole fork of moqs works
   as a theme. `services/`, `shell.qml` and `greeter.qml` always stay moqs's.
 
-The smallest theme is one file, `config/Theme.qml` (or `theme/config/Theme.qml`): the
-frame's colour, fonts and colours, copied from this repo's and changed. Files a theme ships
-are used as they are, so a theme that replaces `config/Config.qml` or modules has to keep up
-with moqs's versions of them.
+A `background.png` (or `.jpg`, `.jpeg`, `.webp`) in a theme's folder becomes the wallpaper
+through [awww](https://codeberg.org/LGFae/awww) while the theme is on; the wallpaper from
+before comes back with Default. The pick is kept in `~/.local/state/moqs/theme`.
+
+The smallest theme is one file, `theme/config/Theme.qml`: the frame's colour, fonts and
+colours, copied from this repo's and changed. Files a theme ships are used as they are, so a
+theme that replaces `config/Config.qml` or modules has to keep up with moqs's versions of
+them; a fork needs the Theme tile in its control centre to switch back from it. The login
+screen doesn't take themes.
 
 ## Requirements the module doesn't cover
 

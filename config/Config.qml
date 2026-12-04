@@ -193,7 +193,7 @@ Singleton {
         readonly property real lowBattery: 0.2
     }
 
-    // The look comes from Theme.qml, which a theme (services.moqs.theme) can replace alone.
+    // The look comes from Theme.qml, which a theme (see Themes) can replace alone.
     readonly property QtObject font: Theme.font
     readonly property QtObject colours: Theme.colours
 

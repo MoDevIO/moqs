@@ -6,8 +6,9 @@ import Quickshell
 // The shell's look: the frame's colour, fonts and colours. Everything reads them through
 // Config (Config.border.colour, Config.font, Config.colours).
 //
-// A theme (services.moqs.theme) can replace this file alone to restyle the shell, or ship
-// whole files under config/, modules/ and assets/ to change more. Keep every property here:
+// A theme (a folder in services.moqs.themeFolder, picked in the control centre) can replace
+// this file alone to restyle the shell, or ship whole files under config/, modules/ and
+// assets/ to change more. Keep every property here:
 // the shell uses all of them.
 Singleton {
     // The frame and the panels growing out of it.

@@ -10,7 +10,8 @@ import qs.config
 //     "launcher": { "search": "https://duckduckgo.com/?q=%s" }, "lock": { "pam": "login" },
 //     "updates": { "flake": "/home/me/nixos-config", "host": "laptop" },
 //     "capture": { "ocr": ["eng", "deu"] },
-//     "vocab": { "server": "http://worker-03", "tokenCommand": "cat ~/.config/moqs/vocab-token" } }
+//     "vocab": { "server": "http://worker-03", "tokenCommand": "cat ~/.config/moqs/vocab-token" },
+//     "themeFolder": "~/moqs-themes" }
 // dragToOpen: the corner's panel is pulled out of the border, like the dashboard, instead
 // of opening when the pointer reaches the corner.
 // launcher.search: the launcher's web search ("?…"), %s standing for the query. Without
@@ -23,6 +24,7 @@ import qs.config
 // vocab.server: the moqs-vocab server whose words, schedule and sessions the vocabulary
 // trainer uses (see Vocab). vocab.token, or vocab.tokenCommand printing it on its first
 // line: the account's API token there (`moqs-vocab user token NAME shell` on the server).
+// themeFolder: the folder whose folders are themes, picked in the control centre (see Themes).
 Singleton {
     id: root
 
@@ -32,6 +34,7 @@ Singleton {
     readonly property string updatesFlake: settings.updates.flake
     readonly property string updatesHost: settings.updates.host
     readonly property string ocrLanguages: Array.from(settings.capture.ocr ?? []).join("+") || "eng+deu"
+    readonly property string themeFolder: settings.themeFolder
     readonly property string vocabServer: settings.vocab.server.trim().replace(/\/+$/, "")
     readonly property string vocabToken: (settings.vocab.token || (settings.vocab.tokenCommand ? commandToken : "")).trim()
     // What vocab.tokenCommand printed.
@@ -64,6 +67,8 @@ Singleton {
                 property string flake
                 property string host
             }
+
+            property string themeFolder
 
             property JsonObject capture: JsonObject {
                 property var ocr: []

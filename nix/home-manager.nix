@@ -31,14 +31,8 @@ let
       // extra
     );
 
-  # The shell's files, with the theme's (services.moqs.theme) laid over them.
-  themed = import ./theme.nix {
-    inherit lib;
-    inherit (pkgs) runCommand;
-  } self.packages.${pkgs.stdenv.hostPlatform.system}.default cfg.theme;
-
   shell = pkgs.runCommand "moqs-config" { } ''
-    cp -r ${themed} $out
+    cp -r ${self.packages.${pkgs.stdenv.hostPlatform.system}.default} $out
     chmod -R u+w $out
     cp ${
       pkgs.writeText "settings.json" (
@@ -50,6 +44,7 @@ let
             updates = lib.filterAttrs (_: v: v != null) { inherit (cfg.updates) flake host; };
             capture.ocr = cfg.capture.ocrLanguages;
           }
+          // lib.optionalAttrs (cfg.themeFolder != null) { inherit (cfg) themeFolder; }
           // lib.optionalAttrs (cfg.vocab.server != null) {
             vocab = {
               inherit (cfg.vocab) server;
@@ -213,6 +208,9 @@ in
         # symlink above, so restart it whenever the shell changes. X-Restart-Triggers
         # changes the unit, and Home Manager restarts changed units on activation.
         systemd.user.services.quickshell.Unit.X-Restart-Triggers = [ "${shell}" ];
+
+        # Started through launch.sh, which runs it in the theme picked in the control centre.
+        systemd.user.services.quickshell.Service.ExecStart = lib.mkForce "${pkgs.runtimeShell} ${shell}/launch.sh ${lib.getExe config.programs.quickshell.package} ${shell}";
 
         # Programs the shell runs.
         home.packages =

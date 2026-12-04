@@ -11,6 +11,7 @@ let
     fileset = lib.fileset.unions [
       ../shell.qml
       ../greeter.qml
+      ../launch.sh
       ../assets
       ../config
       ../modules

@@ -285,6 +285,20 @@ Item {
                     }
                 }
 
+                // Themes from services.moqs.themeFolder; the whole tile opens the list.
+                Tile {
+                    Layout.fillWidth: true
+                    Layout.preferredWidth: 1
+                    visible: Themes.configured
+                    checked: Themes.current !== "default"
+                    icon: "\u{F03D8}"
+                    title: "Theme"
+                    subtitle: Themes.name(Themes.current)
+                    expanded: root.expanded === "themes"
+                    onClicked: root.toggle("themes", expandButton, true)
+                    onExpandClicked: root.toggle("themes", expandButton)
+                }
+
                 // Clipboard history; the whole tile opens it.
                 Tile {
                     Layout.fillWidth: true
@@ -353,7 +367,7 @@ Item {
 
         Loader {
             width: parent.width
-            sourceComponent: ({ wifi: wifiList, bluetooth: bluetoothList, airdrop: airdropList, power: powerList, workspaces: workspaceStyleList, capture: captureList, visualizer: visualizerSettings, audio: audioList, clipboard: clipboardList, updates: updatesPanel })[root.expanded] ?? null
+            sourceComponent: ({ wifi: wifiList, bluetooth: bluetoothList, airdrop: airdropList, power: powerList, workspaces: workspaceStyleList, themes: themeList, capture: captureList, visualizer: visualizerSettings, audio: audioList, clipboard: clipboardList, updates: updatesPanel })[root.expanded] ?? null
         }
     }
 
@@ -420,6 +434,15 @@ Item {
         id: workspaceStyleList
 
         WorkspaceStyleList {
+            color: "transparent"
+            onPicked: popover.close()
+        }
+    }
+
+    Component {
+        id: themeList
+
+        ThemeList {
             color: "transparent"
             onPicked: popover.close()
         }

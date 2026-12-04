@@ -62,17 +62,17 @@ in
 {
   enable = mkEnableOption "moqs, a minimal Quickshell shell for Hyprland";
 
-  theme = mkOption {
-    type = types.nullOr (types.either types.path types.str);
+  themeFolder = mkOption {
+    type = types.nullOr types.str;
     default = null;
-    example = "git+https://example.org/you/hk-shell?ref=master&rev=0123456789abcdef0123456789abcdef01234567";
+    example = "/home/me/moqs-themes";
     description = ''
-      A theme: its files replace the shell's own (see nix/theme.nix). A path, a flake input
-      (`inputs.hk-shell`, best with `flake = false`), or a flake reference such as
-      `git+https://…`, `git+file:///…`, `github:owner/repo` or `path:/…`, fetched with
-      builtins.fetchTree. Flakes evaluate purely, so a reference string has to be locked:
-      `?rev=` for git, `?narHash=` for `path:` and tarballs. A flake input locks itself and
-      updates with `nix flake update`. Applies to the login screen (greeter) too.
+      A folder of themes, one folder each, picked in the control centre's Theme tile (Default
+      is no theme). A theme's files replace the shell's own when it starts (see launch.sh): its
+      theme/ folder, or else its config/, modules/ and assets/ folders, so a whole fork of
+      moqs works as a theme. A background.png or .jpg in a theme's folder becomes the
+      wallpaper through awww while it's on. Read at runtime, so the themes stay out of the
+      Nix store and can change without a rebuild.
     '';
   };
 
