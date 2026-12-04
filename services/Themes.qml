@@ -95,6 +95,36 @@ Singleton {
             fi`, "sh", String(Quickshell.processId), root.base, root.target, Settings.wallpaper.replace(/^~(?=\/|$)/, Quickshell.env("HOME")), `${root.folder}/${root.target}`]
     }
 
+    // Over IPC, as from the control centre:
+    //   qs ipc call themes list        Default and the themes, one a line
+    //   qs ipc call themes get         the theme this shell runs in
+    //   qs ipc call themes set Portal  switch to it ("default" for none)
+    //   qs ipc call themes next        switch to the next one in the list
+    IpcHandler {
+        target: "themes"
+
+        function list(): string {
+            return ["default", ...root.themes].join("\n");
+        }
+
+        function get(): string {
+            return root.current;
+        }
+
+        function set(name: string): string {
+            const t = name.toLowerCase() === "default" ? "default" : root.themes.find(x => x.toLowerCase() === name.toLowerCase());
+            if (!t)
+                return `No theme "${name}"; try: ${["default", ...root.themes].join(", ")}`;
+            root.apply(t);
+            return t === root.current ? `Already ${t}` : `Switching to ${t}`;
+        }
+
+        function next(): string {
+            const all = ["default", ...root.themes];
+            return set(all[(all.indexOf(root.current) + 1) % all.length]);
+        }
+    }
+
     FileView {
         id: stateFile
 
