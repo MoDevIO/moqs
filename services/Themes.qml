@@ -8,9 +8,9 @@ import Quickshell.Io
 // over the shell's (see launch.sh). "default" is no theme. Picking one in the control centre
 // keeps it in $XDG_STATE_HOME/moqs/theme and restarts the shell in it: the systemd service
 // if that's what runs this shell, otherwise a new copy through launch.sh, which replaces
-// this one (see shell.qml). A theme's background.png/.jpg is set with awww (launch.sh); the
-// wallpaper from before, kept in $XDG_STATE_HOME/moqs/wallpaper on leaving the default, comes
-// back on returning to it.
+// this one (see shell.qml). A theme's background.png/.jpg becomes the wallpaper (see
+// Wallpaper); without a wallpaper in settings.json, the one from before, kept in
+// $XDG_STATE_HOME/moqs/wallpaper on leaving the default, comes back on returning to it.
 Singleton {
     id: root
 
@@ -69,7 +69,8 @@ Singleton {
         command: ["sh", "-c", `
             state=\${XDG_STATE_HOME:-$HOME/.local/state}/moqs
             mkdir -p "$state"
-            if command -v awww >/dev/null; then
+            # With a wallpaper set in settings.json, the new shell sets it (see Wallpaper).
+            if [ -z "$5" ] && command -v awww >/dev/null; then
                 # Leaving the default: remember its wallpaper. Back to it: put that back.
                 if [ "$3" = default ]; then
                     awww query 2>/dev/null | sed -n 's/.*currently displaying: image: //p' | head -n 1 > "$state/wallpaper.new" &&
@@ -90,7 +91,7 @@ Singleton {
                     sleep 2
                     kill "$1"
                 fi
-            fi`, "sh", String(Quickshell.processId), root.base, root.current, root.target]
+            fi`, "sh", String(Quickshell.processId), root.base, root.current, root.target, Settings.wallpaper]
     }
 
     FileView {

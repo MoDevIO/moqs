@@ -11,7 +11,7 @@ import qs.config
 //     "updates": { "flake": "/home/me/nixos-config", "host": "laptop" },
 //     "capture": { "ocr": ["eng", "deu"] },
 //     "vocab": { "server": "http://worker-03", "tokenCommand": "cat ~/.config/moqs/vocab-token" },
-//     "themeFolder": "~/moqs-themes" }
+//     "themeFolder": "~/moqs-themes", "wallpaper": "~/.config/hypr/background.jpg" }
 // dragToOpen: the corner's panel is pulled out of the border, like the dashboard, instead
 // of opening when the pointer reaches the corner.
 // launcher.search: the launcher's web search ("?…"), %s standing for the query. Without
@@ -25,6 +25,8 @@ import qs.config
 // trainer uses (see Vocab). vocab.token, or vocab.tokenCommand printing it on its first
 // line: the account's API token there (`moqs-vocab user token NAME shell` on the server).
 // themeFolder: the folder whose folders are themes, picked in the control centre (see Themes).
+// wallpaper: the image set with awww while no theme (or a theme without a background) is on;
+// the shell's own background.jpg without it.
 Singleton {
     id: root
 
@@ -35,6 +37,7 @@ Singleton {
     readonly property string updatesHost: settings.updates.host
     readonly property string ocrLanguages: Array.from(settings.capture.ocr ?? []).join("+") || "eng+deu"
     readonly property string themeFolder: settings.themeFolder
+    readonly property string wallpaper: settings.wallpaper
     readonly property string vocabServer: settings.vocab.server.trim().replace(/\/+$/, "")
     readonly property string vocabToken: (settings.vocab.token || (settings.vocab.tokenCommand ? commandToken : "")).trim()
     // What vocab.tokenCommand printed.
@@ -69,6 +72,7 @@ Singleton {
             }
 
             property string themeFolder
+            property string wallpaper
 
             property JsonObject capture: JsonObject {
                 property var ocr: []

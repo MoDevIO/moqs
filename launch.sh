@@ -13,8 +13,8 @@
 #   - otherwise its config/, modules/ and assets/ folders, so a whole fork of moqs works
 #     as a theme. services/, shell.qml and greeter.qml stay the shell's.
 # The copy says which shell it came from (.moqs-base) and which theme it is (.moqs-theme).
-# A theme's background (background.png, .jpg, .jpeg or .webp in its folder) is set with
-# awww once its daemon is up.
+# A theme's background (background.png, .jpg, .jpeg or .webp in its folder) goes in
+# .moqs-background, for the shell to set as the wallpaper.
 set -eu
 
 quickshell=$1
@@ -55,15 +55,10 @@ else
     done
 fi
 
-# The theme's background, once awww's daemon answers (it may still be starting at login).
+# The theme's background, for the shell to set (services/Wallpaper.qml).
 for bg in "$theme"/background.png "$theme"/background.jpg "$theme"/background.jpeg "$theme"/background.webp; do
-    if [ -f "$bg" ] && command -v awww >/dev/null; then
-        (
-            for _ in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20; do
-                awww query >/dev/null 2>&1 && exec awww img "$bg"
-                sleep 0.5
-            done
-        ) >/dev/null 2>&1 < /dev/null &
+    if [ -f "$bg" ]; then
+        printf '%s\n' "$bg" > "$copy/.moqs-background"
         break
     fi
 done

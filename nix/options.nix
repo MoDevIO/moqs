@@ -76,6 +76,17 @@ in
     '';
   };
 
+  wallpaper = mkOption {
+    type = types.nullOr types.str;
+    default = null;
+    example = "/home/me/Pictures/wallpaper.jpg";
+    description = ''
+      The wallpaper, set with awww when the shell starts (it starts awww-daemon if needed),
+      while no theme is on, or one without a background. Read at runtime. Without it, the
+      shell's own background.jpg.
+    '';
+  };
+
   systemdTarget = mkOption {
     type = types.str;
     default = "hyprland-session.target";

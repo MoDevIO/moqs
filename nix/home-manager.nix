@@ -48,6 +48,7 @@ let
             capture.ocr = cfg.capture.ocrLanguages;
           }
           // lib.optionalAttrs (cfg.themeFolder != null) { inherit (cfg) themeFolder; }
+          // lib.optionalAttrs (cfg.wallpaper != null) { inherit (cfg) wallpaper; }
           // lib.optionalAttrs (cfg.vocab.server != null) {
             vocab = {
               inherit (cfg.vocab) server;

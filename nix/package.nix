@@ -12,6 +12,7 @@ let
       ../shell.qml
       ../greeter.qml
       ../launch.sh
+      ../background.jpg
       ../assets
       ../config
       ../modules

@@ -303,8 +303,9 @@ shell's in a copy under `~/.cache/moqs/themes/`, and the shell runs from there:
   as a theme. `services/`, `shell.qml` and `greeter.qml` always stay moqs's.
 
 A `background.png` (or `.jpg`, `.jpeg`, `.webp`) in a theme's folder becomes the wallpaper
-through [awww](https://codeberg.org/LGFae/awww) while the theme is on; the wallpaper from
-before comes back with Default. The pick is kept in `~/.local/state/moqs/theme`.
+through [awww](https://codeberg.org/LGFae/awww) while the theme is on. Default has its own,
+`background.jpg` here, or `services.moqs.wallpaper` if set; the shell starts `awww-daemon`
+if it isn't running. The pick is kept in `~/.local/state/moqs/theme`.
 A theme can also set Hyprland's window rounding (`hyprland.rounding` in its
 `config/Config.qml`, -1 for Hyprland's own); yours comes back when it's switched off.
 

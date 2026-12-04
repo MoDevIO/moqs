@@ -7,8 +7,12 @@ import qs.modules
 import qs.modules.capture
 import qs.modules.lock
 import qs.modules.vocab
+import qs.services
 
 ShellRoot {
+    // The wallpaper: the theme's background or settings.json's (see Wallpaper).
+    readonly property string wallpaper: Wallpaper.path
+
     Variants {
         model: Quickshell.screens
 
