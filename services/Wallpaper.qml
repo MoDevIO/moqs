@@ -52,7 +52,12 @@ Singleton {
                 setsid awww-daemon >/dev/null 2>&1 < /dev/null &
             fi
             for _ in $(seq 40); do
-                awww query >/dev/null 2>&1 && exec awww img "$1"
+                if awww query >/dev/null 2>&1; then
+                    # Already showing (set before a theme switch): don't play the transition again.
+                    now=$(awww query | sed -n 's/.*currently displaying: image: //p' | head -n 1)
+                    [ -n "$now" ] && [ "$(realpath "$now" 2>/dev/null)" = "$(realpath "$1")" ] && exit 0
+                    exec awww img "$1"
+                fi
                 sleep 0.25
             done`, "sh", root.path]
     }
