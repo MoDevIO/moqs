@@ -19,9 +19,15 @@ let
   sessions = config.services.displayManager.sessionData.desktops;
   xserver = config.services.xserver.enable;
 
+  # The shell's files, with the theme's (services.moqs.theme) laid over them.
+  themed = import ./theme.nix {
+    inherit lib;
+    inherit (pkgs) runCommand;
+  } self.packages.${system}.default cfg.theme;
+
   # The shell's files, plus weather.json for the weather card when it's set up.
   greeterShell = pkgs.runCommand "moqs-greeter" { } ''
-    cp -r ${self.packages.${system}.default} $out
+    cp -r ${themed} $out
     chmod -R u+w $out
     ${lib.optionalString cfg.weather.enable ''
       cp ${

@@ -31,8 +31,14 @@ let
       // extra
     );
 
+  # The shell's files, with the theme's (services.moqs.theme) laid over them.
+  themed = import ./theme.nix {
+    inherit lib;
+    inherit (pkgs) runCommand;
+  } self.packages.${pkgs.stdenv.hostPlatform.system}.default cfg.theme;
+
   shell = pkgs.runCommand "moqs-config" { } ''
-    cp -r ${self.packages.${pkgs.stdenv.hostPlatform.system}.default} $out
+    cp -r ${themed} $out
     chmod -R u+w $out
     cp ${
       pkgs.writeText "settings.json" (

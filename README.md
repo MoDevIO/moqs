@@ -276,6 +276,32 @@ The NixOS module can also replace SDDM, GDM or LightDM with a login screen in th
 
 It doesn't need the Home Manager part. Under the hood it's greetd running Quickshell (`greeter.qml`) in [cage](https://github.com/cage-kiosk/cage). If the login screen fails to start, switch to another TTY (Ctrl+Alt+F2) to log in and fix it.
 
+## Themes
+
+`services.moqs.theme` restyles the shell (and the login screen) with someone else's files:
+they replace the shell's own when the configuration is built.
+
+```nix
+# A flake input locks itself; `nix flake update hk-shell` picks up new commits.
+inputs.hk-shell = { url = "git+https://example.org/you/hk-shell"; flake = false; };
+services.moqs.theme = inputs.hk-shell;
+
+# Or a flake reference string, fetched with builtins.fetchTree. Flakes evaluate purely, so
+# it has to be locked: ?rev= for git, ?narHash= for path: and tarballs.
+services.moqs.theme = "git+file:///home/you/hk-shell?rev=<commit>";
+```
+
+A theme is a directory laid over the shell:
+
+- with a `theme/` folder, everything in it, mirroring the shell's layout;
+- otherwise its `config/`, `modules/` and `assets/` folders, so a whole fork of moqs works
+  as a theme. `services/`, `shell.qml` and `greeter.qml` always stay moqs's.
+
+The smallest theme is one file, `config/Theme.qml` (or `theme/config/Theme.qml`): the
+frame's colour, fonts and colours, copied from this repo's and changed. Files a theme ships
+are used as they are, so a theme that replaces `config/Config.qml` or modules has to keep up
+with moqs's versions of them.
+
 ## Requirements the module doesn't cover
 
 - **System services:** PipeWire (volume), BlueZ (Bluetooth), NetworkManager (Wi-Fi), UPower (battery) and power-profiles-daemon (the Power tile) are NixOS settings, so turn them on in your system configuration.

@@ -7,7 +7,7 @@ Singleton {
     readonly property QtObject border: QtObject {
         readonly property int thickness: 8
         readonly property int rounding: 20
-        readonly property color colour: "#000000"
+        readonly property color colour: Theme.frame
     }
 
     readonly property QtObject bar: QtObject {
@@ -193,34 +193,9 @@ Singleton {
         readonly property real lowBattery: 0.2
     }
 
-    readonly property QtObject font: QtObject {
-        readonly property string family: "JetBrainsMono Nerd Font"
-        // Proportional UI font, for short labels such as the battery percentage.
-        readonly property string sans: "Inter"
-        readonly property int size: 12
-        readonly property int small: 10
-        readonly property int icon: 15
-    }
-
-    readonly property QtObject colours: QtObject {
-        readonly property color text: "#ffffff"
-        readonly property color subtext: "#9a9a9a"
-        // Hints and things switched off: dim, but still readable on black.
-        readonly property color muted: "#5a5a5a"
-        readonly property color card: "#141414"
-        readonly property color button: "#232323"
-        readonly property color buttonHover: "#323232"
-        readonly property color active: "#ffffff"
-        readonly property color activeText: "#000000"
-        // Cancelled lessons and homework due today or overdue, tomorrow, within three days.
-        readonly property color red: "#ff5f57"
-        readonly property color orange: "#ff9f43"
-        readonly property color yellow: "#f9d65c"
-        // A right answer.
-        readonly property color green: "#5fd068"
-        // New words, and Easy, as in Anki.
-        readonly property color blue: "#5ea1ff"
-    }
+    // The look comes from Theme.qml, which a theme (services.moqs.theme) can replace alone.
+    readonly property QtObject font: Theme.font
+    readonly property QtObject colours: Theme.colours
 
     readonly property QtObject hyprland: QtObject {
         // Outer gap between windows and the frame.
