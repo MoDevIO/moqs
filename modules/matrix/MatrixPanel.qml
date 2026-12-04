@@ -323,6 +323,11 @@ Item {
                 TextInput {
                     id: search
 
+                    // A pointing hand over the field, as over everything clickable.
+                    HoverHandler {
+                        cursorShape: Qt.PointingHandCursor
+                    }
+
                     anchors.left: searchIcon.right
                     anchors.right: parent.right
                     anchors.leftMargin: 10
@@ -745,6 +750,11 @@ Item {
                             TextInput {
                                 id: nameInput
 
+                                // A pointing hand over the field, as over everything clickable.
+                                HoverHandler {
+                                    cursorShape: Qt.PointingHandCursor
+                                }
+
                                 Layout.fillWidth: true
                                 visible: roomRow.renaming
                                 color: Config.colours.text
@@ -1124,6 +1134,11 @@ Item {
 
                 TextEdit {
                     id: input
+
+                    // A pointing hand over the field, as over everything clickable.
+                    HoverHandler {
+                        cursorShape: Qt.PointingHandCursor
+                    }
 
                     anchors.fill: parent
                     anchors.leftMargin: 16

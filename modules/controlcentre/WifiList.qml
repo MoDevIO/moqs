@@ -133,6 +133,11 @@ Rectangle {
                     TextInput {
                         id: psk
 
+                        // A pointing hand over the field, as over everything clickable.
+                        HoverHandler {
+                            cursorShape: Qt.PointingHandCursor
+                        }
+
                         anchors.fill: parent
                         anchors.leftMargin: 14
                         anchors.rightMargin: 14

@@ -305,6 +305,8 @@ shell's in a copy under `~/.cache/moqs/themes/`, and the shell runs from there:
 A `background.png` (or `.jpg`, `.jpeg`, `.webp`) in a theme's folder becomes the wallpaper
 through [awww](https://codeberg.org/LGFae/awww) while the theme is on; the wallpaper from
 before comes back with Default. The pick is kept in `~/.local/state/moqs/theme`.
+A theme can also set Hyprland's window rounding (`hyprland.rounding` in its
+`config/Config.qml`, -1 for Hyprland's own); yours comes back when it's switched off.
 
 The smallest theme is one file, `theme/config/Theme.qml`: the frame's colour, fonts and
 colours, copied from this repo's and changed. Files a theme ships are used as they are, so a

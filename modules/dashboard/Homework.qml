@@ -54,6 +54,11 @@ Card {
             TextInput {
                 id: input
 
+                // A pointing hand over the field, as over everything clickable.
+                HoverHandler {
+                    cursorShape: Qt.PointingHandCursor
+                }
+
                 anchors.left: plus.right
                 anchors.right: parent.right
                 anchors.leftMargin: 10

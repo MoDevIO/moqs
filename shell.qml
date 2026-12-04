@@ -49,4 +49,23 @@ ShellRoot {
         running: true
         command: ["hyprctl", "eval", `hl.config({ general = { gaps_out = ${Config.hyprland.gapsOut} } })`]
     }
+
+    // Window rounding, as the config (or a theme's) says: Config.hyprland.rounding, -1 for
+    // Hyprland's own. Before overriding it, Hyprland's own is kept in
+    // $XDG_STATE_HOME/moqs/rounding, and put back once a shell without an override starts.
+    Process {
+        running: true
+        command: ["sh", "-c", `
+            state=\${XDG_STATE_HOME:-$HOME/.local/state}/moqs/rounding
+            set_rounding() { hyprctl eval "hl.config({ decoration = { rounding = $1 } })" >/dev/null; }
+            if [ "$1" -ge 0 ]; then
+                if [ ! -s "$state" ]; then
+                    mkdir -p "$(dirname "$state")"
+                    hyprctl getoption decoration:rounding -j | sed -n 's/.*"int": *\\([0-9]*\\).*/\\1/p' > "$state"
+                fi
+                set_rounding "$1"
+            elif [ -s "$state" ]; then
+                set_rounding "$(cat "$state")" && rm -f "$state"
+            fi`, "sh", String(Config.hyprland.rounding ?? -1)]
+    }
 }

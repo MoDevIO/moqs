@@ -200,5 +200,7 @@ Singleton {
     readonly property QtObject hyprland: QtObject {
         // Outer gap between windows and the frame.
         readonly property int gapsOut: 4
+        // Window corner rounding: -1 leaves Hyprland's own setting.
+        readonly property int rounding: -1
     }
 }

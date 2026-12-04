@@ -31,6 +31,9 @@ let
       // extra
     );
 
+  # Where ~/.config/quickshell leads: launch.sh points it at what runs.
+  current = "${config.xdg.cacheHome}/moqs/current";
+
   shell = pkgs.runCommand "moqs-config" { } ''
     cp -r ${self.packages.${pkgs.stdenv.hostPlatform.system}.default} $out
     chmod -R u+w $out
@@ -202,7 +205,9 @@ in
           };
         };
 
-        xdg.configFile."quickshell".source = shell;
+        # A link that launch.sh points at the shell's files or a theme's copy of them (see
+        # below), so the default config, which `qs ipc call …` talks to, is whichever runs.
+        xdg.configFile."quickshell".source = config.lib.file.mkOutOfStoreSymlink current;
 
         # The running shell keeps the files it started from when a rebuild repoints the
         # symlink above, so restart it whenever the shell changes. X-Restart-Triggers
@@ -210,7 +215,7 @@ in
         systemd.user.services.quickshell.Unit.X-Restart-Triggers = [ "${shell}" ];
 
         # Started through launch.sh, which runs it in the theme picked in the control centre.
-        systemd.user.services.quickshell.Service.ExecStart = lib.mkForce "${pkgs.runtimeShell} ${shell}/launch.sh ${lib.getExe config.programs.quickshell.package} ${shell}";
+        systemd.user.services.quickshell.Service.ExecStart = lib.mkForce "${pkgs.runtimeShell} ${shell}/launch.sh ${lib.getExe config.programs.quickshell.package} ${shell} ${current}";
 
         # Programs the shell runs.
         home.packages =

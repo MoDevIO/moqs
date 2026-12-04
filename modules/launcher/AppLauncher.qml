@@ -604,6 +604,11 @@ Item {
                 TextInput {
                     id: search
 
+                    // A pointing hand over the field, as over everything clickable.
+                    HoverHandler {
+                        cursorShape: Qt.PointingHandCursor
+                    }
+
                     anchors.left: searchIcon.right
                     anchors.right: parent.right
                     anchors.top: parent.top
