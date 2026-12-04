@@ -11,7 +11,7 @@ Rectangle {
     signal picked
 
     implicitHeight: layout.implicitHeight + 12
-    radius: Config.border.rounding - Config.controlCentre.padding / 2
+    radius: Config.radius(Config.border.rounding - Config.controlCentre.padding / 2)
     color: Config.colours.card
 
     Component.onCompleted: Themes.refresh()

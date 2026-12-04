@@ -101,13 +101,13 @@ Item {
             anchors.verticalCenter: parent.verticalCenter
             width: Config.osd.width
             height: 6
-            radius: height / 2
+            radius: Config.radius(height / 2)
             color: Config.colours.button
 
             Rectangle {
                 width: Math.max(parent.height, parent.width * Math.max(0, Math.min(1, Osd.value)))
                 height: parent.height
-                radius: height / 2
+                radius: Config.radius(height / 2)
                 visible: Osd.value > 0
                 color: Osd.kind === "volume" && Osd.muted ? Config.colours.subtext : Config.colours.text
 

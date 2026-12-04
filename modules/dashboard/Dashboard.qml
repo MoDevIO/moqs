@@ -89,7 +89,7 @@ Item {
                 anchors.topMargin: 6
                 width: 40
                 height: 4
-                radius: 2
+                radius: Config.radius(2)
                 color: Config.colours.muted
             }
 

@@ -21,7 +21,7 @@ Rectangle {
     signal expandClicked
 
     implicitHeight: 56
-    radius: Config.border.rounding - Config.controlCentre.padding / 2
+    radius: Config.radius(Config.border.rounding - Config.controlCentre.padding / 2)
     color: checked ? Config.colours.active : area.containsMouse && enabled ? Config.colours.buttonHover : Config.colours.card
     opacity: enabled ? 1 : 0.5
 

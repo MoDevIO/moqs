@@ -183,7 +183,7 @@ Card {
             readonly property var entries: parent ? parent.items ?? [] : []
 
             implicitHeight: blockRow.implicitHeight + 24
-            radius: 14
+            radius: Config.radius(14)
             color: Config.colours.button
 
             // Equal columns, whatever their values' lengths.

@@ -122,7 +122,7 @@ Variants {
             width: win.cut.w + 4
             height: win.cut.h + 4
             color: "transparent"
-            radius: win.dragging ? 2 : 10
+            radius: Config.radius(win.dragging ? 2 : 10)
             border.width: 2
             border.color: Config.colours.active
         }
@@ -134,7 +134,7 @@ Variants {
             y: win.cut.y + win.cut.h + 8 + height < win.height ? win.cut.y + win.cut.h + 8 : win.cut.y + win.cut.h - height - 8
             width: size.implicitWidth + 16
             height: size.implicitHeight + 8
-            radius: height / 2
+            radius: Config.radius(height / 2)
             color: Config.colours.card
 
             Text {
@@ -154,7 +154,7 @@ Variants {
             y: Config.bar.height + 16
             width: hint.implicitWidth + 28
             height: hint.implicitHeight + 14
-            radius: height / 2
+            radius: Config.radius(height / 2)
             color: Config.colours.card
 
             Text {

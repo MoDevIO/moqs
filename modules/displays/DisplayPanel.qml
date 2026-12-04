@@ -84,7 +84,7 @@ Item {
             Rectangle {
                 Layout.fillWidth: true
                 implicitHeight: 36
-                radius: height / 2
+                radius: Config.radius(height / 2)
                 color: Config.colours.card
 
                 Row {
@@ -102,7 +102,7 @@ Item {
 
                             width: parent.width / 2
                             height: parent.height
-                            radius: height / 2
+                            radius: Config.radius(height / 2)
                             color: on ? Config.colours.active : choiceArea.containsMouse ? Config.colours.buttonHover : "transparent"
 
                             Row {
@@ -169,7 +169,7 @@ Item {
 
                 Layout.fillWidth: true
                 implicitHeight: Config.displays.stage
-                radius: 14
+                radius: Config.radius(14)
                 color: Config.colours.card
                 clip: true
 
@@ -191,7 +191,7 @@ Item {
                         width: modelData.w * stage.zoom
                         height: modelData.h * stage.zoom
                         z: boxArea.drag.active ? 2 : 1
-                        radius: 6
+                        radius: Config.radius(6)
                         color: source ? Config.colours.active : boxArea.containsMouse ? Config.colours.buttonHover : Config.colours.button
                         border.width: picked ? 2 : 1
                         border.color: picked ? Config.colours.active : Config.colours.muted
@@ -306,7 +306,7 @@ Item {
                 Rectangle {
                     Layout.fillWidth: true
                     implicitHeight: 36
-                    radius: height / 2
+                    radius: Config.radius(height / 2)
                     color: modeArea.containsMouse ? Config.colours.buttonHover : Config.colours.card
 
                     Text {
@@ -357,7 +357,7 @@ Item {
 
                         width: modes.width
                         height: 32
-                        radius: height / 2
+                        radius: Config.radius(height / 2)
                         color: current ? Config.colours.active : rowArea.containsMouse ? Config.colours.buttonHover : "transparent"
 
                         Text {
@@ -409,7 +409,7 @@ Item {
 
                             Layout.fillWidth: true
                             implicitHeight: 30
-                            radius: height / 2
+                            radius: Config.radius(height / 2)
                             color: current ? Config.colours.active : chipArea.containsMouse ? Config.colours.buttonHover : Config.colours.card
 
                             Text {

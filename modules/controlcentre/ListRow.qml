@@ -15,7 +15,7 @@ Rectangle {
     signal clicked
 
     implicitHeight: 36
-    radius: height / 2
+    radius: Config.radius(height / 2)
     color: active ? Config.colours.active : area.containsMouse ? Config.colours.buttonHover : "transparent"
 
     Behavior on color {

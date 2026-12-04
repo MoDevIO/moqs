@@ -53,7 +53,7 @@ Rectangle {
     }
 
     implicitHeight: layout.implicitHeight + 12
-    radius: Config.border.rounding - Config.controlCentre.padding / 2
+    radius: Config.radius(Config.border.rounding - Config.controlCentre.padding / 2)
     color: Config.colours.card
 
     ColumnLayout {
@@ -121,7 +121,7 @@ Rectangle {
                     Layout.rightMargin: 6
                     visible: root.asking === entry.net
                     implicitHeight: 32
-                    radius: height / 2
+                    radius: Config.radius(height / 2)
                     color: Config.colours.button
 
                     onVisibleChanged: {

@@ -41,7 +41,7 @@ ColumnLayout {
         Layout.alignment: Qt.AlignHCenter
         implicitWidth: 300
         implicitHeight: 44
-        radius: height / 2
+        radius: Config.radius(height / 2)
         color: Config.colours.button
         border.width: root.failed ? 1.5 : 0
         border.color: Config.colours.red

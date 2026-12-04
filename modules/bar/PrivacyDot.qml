@@ -22,7 +22,7 @@ Item {
             anchors.verticalCenter: parent.verticalCenter
             width: 8
             height: 8
-            radius: 4
+            radius: Config.radius(4)
             color: Config.colours.orange
         }
 

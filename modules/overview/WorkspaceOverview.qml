@@ -111,7 +111,7 @@ Item {
 
                     width: root.cellW
                     height: root.cellH
-                    radius: 10
+                    radius: Config.radius(10)
                     color: drop.containsDrag ? Config.colours.buttonHover : Config.colours.card
                     border.width: wsId === root.activeId ? 2 : 0
                     border.color: Config.colours.active
@@ -165,7 +165,7 @@ Item {
 
                             ClippingRectangle {
                                 anchors.fill: parent
-                                radius: 6
+                                radius: Config.radius(6)
                                 color: Config.colours.button
 
                                 ScreencopyView {
@@ -187,7 +187,7 @@ Item {
 
                             Rectangle {
                                 anchors.fill: parent
-                                radius: 6
+                                radius: Config.radius(6)
                                 color: "transparent"
                                 border.width: area.containsMouse || win.modelData.activated ? 2 : 0
                                 border.color: Config.colours.active
@@ -226,7 +226,7 @@ Item {
                         z: 5
                         width: number.implicitWidth + 12
                         height: number.implicitHeight + 4
-                        radius: height / 2
+                        radius: Config.radius(height / 2)
                         color: Qt.alpha(Config.colours.card, 0.85)
 
                         Text {

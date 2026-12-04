@@ -17,7 +17,7 @@ Rectangle {
 
     implicitWidth: 28
     implicitHeight: 28
-    radius: width / 2
+    radius: Config.radius(width / 2)
     color: area.containsMouse ? (inverted ? Qt.alpha(Config.colours.activeText, 0.1) : Config.colours.button) : "transparent"
 
     Text {

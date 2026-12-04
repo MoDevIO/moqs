@@ -87,7 +87,7 @@ Card {
                     width: (lessonRow.width - lessonRow.spacing * (lessonRow.modelData.length - 1)) / lessonRow.modelData.length
                     height: lessonRow.tallest
                     implicitHeight: row.implicitHeight + 16
-                    radius: 14
+                    radius: Config.radius(14)
                     color: current ? Config.colours.active : Config.colours.button
 
                     RowLayout {

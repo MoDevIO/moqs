@@ -275,7 +275,7 @@ Item {
             Layout.fillWidth: true
             visible: Updates.step === "failed" && Updates.tail.length > 0
             implicitHeight: tailText.implicitHeight + 12
-            radius: 8
+            radius: Config.radius(8)
             color: Config.colours.button
 
             Text {
@@ -340,7 +340,7 @@ Item {
 
         implicitWidth: label.implicitWidth + 24
         implicitHeight: 30
-        radius: height / 2
+        radius: Config.radius(height / 2)
         color: primary ? (area.containsMouse ? Qt.lighter(Config.colours.active, 1.1) : Config.colours.active) : area.containsMouse ? Config.colours.buttonHover : Config.colours.button
 
         Text {

@@ -13,6 +13,9 @@ import Quickshell
 Singleton {
     // The frame and the panels growing out of it.
     readonly property color frame: "#000000"
+    // The roundest any corner inside the panels may be (Config.radius()); a theme can square
+    // things off with a few pixels. The frame's own curve isn't affected.
+    readonly property real maxRadius: 1000000
 
     readonly property QtObject font: QtObject {
         readonly property string family: "JetBrainsMono Nerd Font"

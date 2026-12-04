@@ -36,7 +36,7 @@ Card {
         Rectangle {
             Layout.fillWidth: true
             implicitHeight: 32
-            radius: height / 2
+            radius: Config.radius(height / 2)
             color: Config.colours.button
 
             Text {
@@ -108,7 +108,7 @@ Card {
                     visible: preview.entry.exam
                     implicitWidth: examLabel.implicitWidth + 12
                     implicitHeight: examLabel.implicitHeight + 2
-                    radius: height / 2
+                    radius: Config.radius(height / 2)
                     color: Config.colours.active
 
                     Text {
@@ -190,7 +190,7 @@ Card {
 
                     width: list.width
                     implicitHeight: row.implicitHeight + 12
-                    radius: 14
+                    radius: Config.radius(14)
                     color: hover.hovered ? Config.colours.buttonHover : Config.colours.button
 
                     HoverHandler {
@@ -204,7 +204,7 @@ Card {
                         anchors.leftMargin: 4
                         width: 3
                         height: parent.height - 14
-                        radius: 1.5
+                        radius: Config.radius(1.5)
                         visible: !entry.modelData.done && WebUntis.urgency(entry.modelData.due) !== ""
                         color: root.dueColour(entry.modelData.due)
                     }
@@ -234,7 +234,7 @@ Card {
                             Layout.topMargin: 1
                             implicitWidth: 16
                             implicitHeight: 16
-                            radius: 8
+                            radius: Config.radius(8)
                             color: entry.modelData.done ? Config.colours.active : "transparent"
                             border.width: entry.modelData.done ? 0 : 1.5
                             border.color: Config.colours.subtext
@@ -365,7 +365,7 @@ Card {
 
                     width: examList.width
                     height: examList.rowHeight
-                    radius: 12
+                    radius: Config.radius(12)
                     color: examHover.hovered ? Config.colours.buttonHover : Config.colours.button
 
                     HoverHandler {
@@ -379,7 +379,7 @@ Card {
                         anchors.leftMargin: 4
                         width: 3
                         height: parent.height - 14
-                        radius: 1.5
+                        radius: Config.radius(1.5)
                         visible: WebUntis.examUrgency(exam.modelData.date) !== "" && !exam.ready
                         color: root.examColour(exam.modelData.date)
                     }
@@ -495,7 +495,7 @@ Card {
             anchors.right: parent.right
             anchors.verticalCenter: parent.verticalCenter
             height: slider.active ? 5 : 3
-            radius: height / 2
+            radius: Config.radius(height / 2)
             color: Config.colours.muted
 
             Behavior on height {
@@ -527,7 +527,7 @@ Card {
             anchors.verticalCenter: parent.verticalCenter
             width: 10
             height: 10
-            radius: 5
+            radius: Config.radius(5)
             color: Config.colours.text
             border.width: 2
             border.color: Config.colours.button

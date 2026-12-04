@@ -120,7 +120,7 @@ Item {
 
                 Layout.fillWidth: true
                 implicitHeight: 96
-                radius: Config.border.rounding - Config.controlCentre.padding / 2
+                radius: Config.radius(Config.border.rounding - Config.controlCentre.padding / 2)
                 color: hovered ? Config.colours.buttonHover : Config.colours.card
                 border.width: 1
                 border.color: hovered ? Config.colours.text : Config.colours.muted
@@ -210,7 +210,7 @@ Item {
                         Layout.fillWidth: true
                         Layout.topMargin: 2
                         implicitHeight: 4
-                        radius: 2
+                        radius: Config.radius(2)
                         color: Config.colours.muted
                         visible: zone.progressing
 

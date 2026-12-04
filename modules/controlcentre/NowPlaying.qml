@@ -86,7 +86,7 @@ Rectangle {
 
     visible: source !== null
     implicitHeight: layout.implicitHeight + Config.controlCentre.padding * 2
-    radius: Config.border.rounding - Config.controlCentre.padding / 2
+    radius: Config.radius(Config.border.rounding - Config.controlCentre.padding / 2)
     color: Config.colours.card
 
     // MPRIS doesn't announce position changes while playing, so ask for them.
@@ -200,13 +200,13 @@ Rectangle {
                     anchors.verticalCenter: parent.verticalCenter
                     width: parent.width
                     height: 4
-                    radius: 2
+                    radius: Config.radius(2)
                     color: Config.colours.button
 
                     Rectangle {
                         width: parent.width * Math.min(1, root.position / root.length)
                         height: parent.height
-                        radius: 2
+                        radius: Config.radius(2)
                         color: Config.colours.active
                     }
                 }
@@ -238,7 +238,7 @@ Rectangle {
 
         width: 32
         height: 32
-        radius: 16
+        radius: Config.radius(16)
         color: primary ? Config.colours.active : controlArea.containsMouse ? Config.colours.buttonHover : "transparent"
 
         Text {

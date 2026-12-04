@@ -12,7 +12,7 @@ Rectangle {
 
     implicitWidth: label.implicitWidth + 32
     implicitHeight: 34
-    radius: height / 2
+    radius: Config.radius(height / 2)
     opacity: enabled ? 1 : 0.4
     color: primary ? (buttonArea.containsMouse ? Qt.darker(Config.colours.active, 1.1) : Config.colours.active) : buttonArea.containsMouse ? Config.colours.buttonHover : Config.colours.button
 

@@ -586,7 +586,7 @@ Item {
             Rectangle {
                 Layout.fillWidth: true
                 implicitHeight: 40
-                radius: height / 2
+                radius: Config.radius(height / 2)
                 color: Config.colours.button
 
                 Text {
@@ -700,7 +700,7 @@ Item {
                 Rectangle {
                     Layout.fillWidth: true
                     Layout.preferredHeight: width * 9 / 16
-                    radius: 14
+                    radius: Config.radius(14)
                     color: Config.colours.button
                     clip: true
 
@@ -771,7 +771,7 @@ Item {
 
                     width: list.width
                     height: root.rowHeight
-                    radius: height / 2
+                    radius: Config.radius(height / 2)
                     color: current ? Config.colours.button : area.containsMouse ? Config.colours.buttonHover : "transparent"
 
                     MouseArea {

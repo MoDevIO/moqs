@@ -74,7 +74,7 @@ PopupWindow {
 
         anchors.fill: parent
         // Rows inside are pills 6px in; this keeps the corners running parallel to theirs.
-        radius: 18 + 6
+        radius: Config.radius(18 + 6)
         color: Config.colours.card
         border.width: 1
         border.color: Config.colours.muted

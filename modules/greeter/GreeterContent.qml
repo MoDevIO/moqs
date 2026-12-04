@@ -87,7 +87,7 @@ Item {
                 Rectangle {
                     implicitWidth: 28
                     implicitHeight: 28
-                    radius: 14
+                    radius: Config.radius(14)
                     color: Config.colours.button
 
                     Text {
@@ -145,7 +145,7 @@ Item {
                 Layout.alignment: Qt.AlignHCenter
                 implicitWidth: sessionRow.implicitWidth + 28
                 implicitHeight: 32
-                radius: height / 2
+                radius: Config.radius(height / 2)
                 color: sessionArea.containsMouse || root.picking ? Config.colours.buttonHover : "transparent"
 
                 RowLayout {
@@ -194,7 +194,7 @@ Item {
                     anchors.horizontalCenter: parent.horizontalCenter
                     width: 260
                     height: sessionList.implicitHeight + 12
-                    radius: Config.border.rounding - 6
+                    radius: Config.radius(Config.border.rounding - 6)
                     color: Config.colours.card
                     visible: root.picking
                     z: 10
@@ -219,7 +219,7 @@ Item {
 
                                 width: parent.width
                                 height: 34
-                                radius: height / 2
+                                radius: Config.radius(height / 2)
                                 color: optionArea.containsMouse ? Config.colours.buttonHover : chosen ? Config.colours.button : "transparent"
 
                                 RowLayout {
@@ -274,7 +274,7 @@ Item {
         visible: Weather.configured && Weather.current !== null
         implicitWidth: weatherRow.implicitWidth + 32
         implicitHeight: 52
-        radius: Config.border.rounding - Config.dashboard.padding / 2
+        radius: Config.radius(Config.border.rounding - Config.dashboard.padding / 2)
         color: Config.colours.card
         Component.onCompleted: Weather.refreshIfStale()
 
@@ -321,7 +321,7 @@ Item {
 
                 width: 40
                 height: 40
-                radius: 20
+                radius: Config.radius(20)
                 color: powerArea.containsMouse ? Config.colours.buttonHover : Config.colours.button
 
                 Text {

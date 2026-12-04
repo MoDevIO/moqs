@@ -83,7 +83,7 @@ Card {
         Rectangle {
             Layout.fillWidth: true
             implicitHeight: hourRow.implicitHeight + 16
-            radius: 14
+            radius: Config.radius(14)
             color: Config.colours.button
 
             RowLayout {
@@ -197,7 +197,7 @@ Card {
                     Rectangle {
                         Layout.fillWidth: true
                         implicitHeight: 4
-                        radius: 2
+                        radius: Config.radius(2)
                         color: Config.colours.muted
 
                         Rectangle {
@@ -206,7 +206,7 @@ Card {
                             x: parent.width * (day.modelData.min - root.low) / span
                             width: Math.max(parent.height, parent.width * (day.modelData.max - day.modelData.min) / span)
                             height: parent.height
-                            radius: 2
+                            radius: Config.radius(2)
                             color: Config.colours.text
                         }
                     }

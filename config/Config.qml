@@ -193,6 +193,11 @@ Singleton {
         readonly property real lowBattery: 0.2
     }
 
+    // A corner radius, capped by the theme's maxRadius.
+    function radius(r: real): real {
+        return Math.min(r, Theme.maxRadius ?? r);
+    }
+
     // The look comes from Theme.qml, which a theme (see Themes) can replace alone.
     readonly property QtObject font: Theme.font
     readonly property QtObject colours: Theme.colours

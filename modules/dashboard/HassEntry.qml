@@ -15,7 +15,7 @@ Rectangle {
     signal clicked
 
     implicitHeight: 36
-    radius: height / 2
+    radius: Config.radius(height / 2)
     color: active ? Config.colours.active : clickable && hover.hovered ? Config.colours.buttonHover : Config.colours.button
 
     Behavior on color {

@@ -187,7 +187,7 @@ Item {
 
         implicitWidth: 230
         implicitHeight: 64
-        radius: Config.border.rounding - Config.dashboard.padding / 2
+        radius: Config.radius(Config.border.rounding - Config.dashboard.padding / 2)
         color: Config.colours.card
 
         RowLayout {

@@ -43,7 +43,7 @@ Item {
             Rectangle {
                 Layout.fillWidth: true
                 implicitHeight: 32
-                radius: height / 2
+                radius: Config.radius(height / 2)
                 color: Config.colours.button
 
                 TextInput {
@@ -83,7 +83,7 @@ Item {
             Rectangle {
                 implicitWidth: 32
                 implicitHeight: 32
-                radius: height / 2
+                radius: Config.radius(height / 2)
                 visible: Clipboard.entries.length > 0
                 color: clearArea.containsMouse ? Config.colours.buttonHover : Config.colours.button
 
@@ -133,7 +133,7 @@ Item {
 
                 width: list.width
                 implicitHeight: entry.image && thumb ? 72 : 36
-                radius: entry.image && thumb ? 18 : height / 2
+                radius: Config.radius(entry.image && thumb ? 18 : height / 2)
                 color: current ? Config.colours.button : area.containsMouse ? Config.colours.buttonHover : "transparent"
 
                 MouseArea {
@@ -189,7 +189,7 @@ Item {
                     Rectangle {
                         implicitWidth: 24
                         implicitHeight: 24
-                        radius: width / 2
+                        radius: Config.radius(width / 2)
                         opacity: row.current ? 1 : 0
                         color: removeArea.containsMouse ? Config.colours.buttonHover : "transparent"
 

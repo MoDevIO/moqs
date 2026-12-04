@@ -31,7 +31,7 @@ Item {
                 anchors.bottom: parent.bottom
                 width: Math.max(1, (root.width - Config.visualizer.gap * (root.count - 1)) / root.count)
                 height: Math.max(1, root.height * (Visualizer.levels[index] ?? 0))
-                radius: Math.min(width / 2, 2)
+                radius: Config.radius(Math.min(width / 2, 2))
                 color: Qt.alpha(Config.colours.active, Config.visualizer.opacity)
             }
         }

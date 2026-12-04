@@ -41,7 +41,7 @@ Rectangle {
     }
 
     implicitHeight: layout.implicitHeight + Config.notifs.padding * 2
-    radius: Config.border.rounding - Config.notifs.padding / 2
+    radius: Config.radius(Config.border.rounding - Config.notifs.padding / 2)
     color: Config.colours.card
 
     Timer {
@@ -161,7 +161,7 @@ Rectangle {
                         Layout.fillWidth: true
                         implicitWidth: label.implicitWidth + 16
                         implicitHeight: label.implicitHeight + 12
-                        radius: height / 2
+                        radius: Config.radius(height / 2)
                         color: buttonArea.containsMouse ? Config.colours.buttonHover : Config.colours.button
 
                         Behavior on color {

@@ -12,7 +12,7 @@ Rectangle {
     property Component accessory
     default property alias content: body.data
 
-    radius: Config.border.rounding
+    radius: Config.radius(Config.border.rounding)
     color: Config.colours.card
 
     ColumnLayout {

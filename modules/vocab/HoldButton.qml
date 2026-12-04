@@ -19,7 +19,7 @@ Rectangle {
 
     implicitWidth: label.implicitWidth + 40
     implicitHeight: 36
-    radius: height / 2
+    radius: Config.radius(height / 2)
     color: area.containsMouse ? Config.colours.buttonHover : Config.colours.button
     clip: true
 

@@ -8,7 +8,7 @@ ClippingRectangle {
 
     property alias source: image.source
 
-    radius: Math.min(width, height) / 4
+    radius: Config.radius(Math.min(width, height) / 4)
     color: Config.colours.button
 
     Text {

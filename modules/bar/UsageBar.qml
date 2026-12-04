@@ -14,7 +14,7 @@ ClippingRectangle {
 
     implicitWidth: 44
     implicitHeight: 16
-    radius: height / 2
+    radius: Config.radius(height / 2)
     color: Config.colours.buttonHover
 
     MouseArea {

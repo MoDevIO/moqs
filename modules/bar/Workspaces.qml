@@ -55,7 +55,7 @@ Item {
         width: root.style === "numbers" ? Config.workspaces.activeBadge : Config.workspaces.activeDot
         height: width
         y: (root.height - height) / 2
-        radius: width / 2
+        radius: Config.radius(width / 2)
         color: Config.colours.active
         opacity: root.style === "icons" && WorkspaceStyle.largest[root.activeId] ? 0 : 1
 
@@ -134,7 +134,7 @@ Item {
                 anchors.centerIn: parent
                 width: Config.workspaces.dot
                 height: width
-                radius: width / 2
+                radius: Config.radius(width / 2)
                 color: ws.occupied ? Config.colours.subtext : Config.colours.muted
                 // The indicator covers the active one.
                 opacity: root.style === "numbers" || ws.showIcon || (ws.active && root.style !== "numbers") ? 0 : 1

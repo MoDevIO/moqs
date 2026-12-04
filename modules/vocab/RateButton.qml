@@ -17,7 +17,7 @@ Rectangle {
     signal clicked
 
     implicitHeight: 52
-    radius: 12
+    radius: Config.radius(12)
     color: area.pressed ? Config.colours.buttonHover : area.containsMouse ? Config.colours.buttonHover : Config.colours.button
     border.width: chosen ? 1.5 : 0
     border.color: Qt.alpha(root.tint, 0.6)
@@ -40,7 +40,7 @@ Rectangle {
             Rectangle {
                 implicitWidth: 16
                 implicitHeight: 16
-                radius: 4
+                radius: Config.radius(4)
                 color: "transparent"
                 border.width: 1
                 border.color: Config.colours.muted

@@ -292,7 +292,7 @@ ColumnLayout {
             visible: root.manage && root.session.canOverrule
             implicitWidth: overruleText.implicitWidth + 24
             implicitHeight: 28
-            radius: height / 2
+            radius: Config.radius(height / 2)
             color: overruleArea.containsMouse ? Config.colours.buttonHover : Config.colours.button
 
             Text {
@@ -475,7 +475,7 @@ ColumnLayout {
         Rectangle {
             Layout.fillWidth: true
             implicitHeight: 40
-            radius: height / 2
+            radius: Config.radius(height / 2)
             color: Config.colours.button
             border.width: root.phase === "wrong" ? 1.5 : 0
             border.color: Config.colours.red

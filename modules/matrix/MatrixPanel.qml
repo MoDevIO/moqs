@@ -305,7 +305,7 @@ Item {
                 Layout.rightMargin: Config.controlCentre.padding
                 visible: Matrix.configured && Matrix.loggedIn && !root.roomId
                 implicitHeight: 36
-                radius: height / 2
+                radius: Config.radius(height / 2)
                 color: Config.colours.card
 
                 Text {
@@ -385,7 +385,7 @@ Item {
 
                         implicitWidth: chipRow.implicitWidth + (labelled ? 20 : 16)
                         implicitHeight: 26
-                        radius: height / 2
+                        radius: Config.radius(height / 2)
                         color: chipArea.containsMouse ? Config.colours.buttonHover : Config.colours.button
                         border.width: active ? 1.5 : 0
                         border.color: Config.colours.text
@@ -430,7 +430,7 @@ Item {
                                 visible: chip.modelData.unread
                                 width: 6
                                 height: 6
-                                radius: 3
+                                radius: Config.radius(3)
                                 color: Config.colours.text
                             }
                         }
@@ -470,7 +470,7 @@ Item {
 
                         width: parent.width
                         implicitHeight: 48
-                        radius: 14
+                        radius: Config.radius(14)
                         color: Config.colours.card
 
                         RowLayout {
@@ -599,7 +599,7 @@ Item {
 
                             width: rooms.width
                             implicitHeight: hitLayout.implicitHeight + 16
-                            radius: 14
+                            radius: Config.radius(14)
                             color: hitArea.containsMouse ? Config.colours.buttonHover : "transparent"
 
                             MouseArea {
@@ -689,7 +689,7 @@ Item {
 
                     width: rooms.width
                     implicitHeight: 48
-                    radius: 14
+                    radius: Config.radius(14)
                     color: roomArea.containsMouse ? Config.colours.buttonHover : "transparent"
 
                     readonly property bool renaming: root.renaming === meta.room_id
@@ -794,7 +794,7 @@ Item {
                             visible: roomRow.unread > 0
                             implicitWidth: Math.max(20, count.implicitWidth + 10)
                             implicitHeight: 20
-                            radius: 10
+                            radius: Config.radius(10)
                             color: roomRow.highlight ? Config.colours.active : Config.colours.button
 
                             Text {
@@ -885,7 +885,7 @@ Item {
                             opacity: Matrix.pending(msg.evt) ? 0.55 : 1
                             width: Math.max(picture.visible ? picture.width + 8 : 0, body.visible ? Math.min(body.implicitWidth, maxWidth) + 24 : 0)
                             height: content.implicitHeight + (body.visible ? 14 : 8)
-                            radius: 14
+                            radius: Config.radius(14)
                             color: msg.own ? Config.colours.active : Config.colours.card
 
                             Column {
@@ -904,7 +904,7 @@ Item {
                                     visible: !!msg.modelData.image
                                     width: fitWidth * ratio > 280 ? 280 / ratio : fitWidth
                                     height: width * ratio
-                                    radius: 10
+                                    radius: Config.radius(10)
                                     color: Config.colours.button
 
                                     Text {
@@ -983,7 +983,7 @@ Item {
                             Rectangle {
                                 width: 24
                                 height: 24
-                                radius: 12
+                                radius: Config.radius(12)
                                 visible: !msg.evt.event_id.startsWith("~")
                                 color: reactArea.containsMouse || root.pickerFor === msg.evt.event_id ? Config.colours.buttonHover : "transparent"
 
@@ -1032,7 +1032,7 @@ Item {
 
                                 width: 32
                                 height: 32
-                                radius: 16
+                                radius: Config.radius(16)
                                 color: pickArea.containsMouse ? Config.colours.buttonHover : Config.colours.card
 
                                 Text {
@@ -1078,7 +1078,7 @@ Item {
 
                                 width: chipRow.implicitWidth + 16
                                 height: 24
-                                radius: 12
+                                radius: Config.radius(12)
                                 color: mine ? Config.colours.active : chipArea.containsMouse ? Config.colours.buttonHover : Config.colours.card
 
                                 Row {
@@ -1129,7 +1129,7 @@ Item {
                 Layout.bottomMargin: Config.controlCentre.padding
                 visible: !!root.room
                 implicitHeight: Math.max(38, input.implicitHeight + 20)
-                radius: 19
+                radius: Config.radius(19)
                 color: Config.colours.card
 
                 TextEdit {
@@ -1197,7 +1197,7 @@ Item {
             anchors.bottomMargin: -3
             width: 16
             height: 16
-            radius: 8
+            radius: Config.radius(8)
             visible: roomAvatar.bridge !== ""
             color: Config.border.colour
 
@@ -1221,7 +1221,7 @@ Item {
 
         implicitWidth: label.implicitWidth + 20
         implicitHeight: 26
-        radius: height / 2
+        radius: Config.radius(height / 2)
         opacity: enabled ? 1 : 0.5
         color: primary ? (area.containsMouse ? Config.colours.subtext : Config.colours.active) : (area.containsMouse ? Config.colours.buttonHover : Config.colours.button)
 

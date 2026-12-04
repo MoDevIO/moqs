@@ -134,7 +134,7 @@ Flickable {
             Layout.fillWidth: true
             visible: !!Assistant.pending
             implicitHeight: pendingColumn.implicitHeight + 20
-            radius: 12
+            radius: Config.radius(12)
             color: Config.colours.card
             border.width: 1
             border.color: Qt.alpha(Config.colours.orange, 0.6)

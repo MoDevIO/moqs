@@ -165,7 +165,7 @@ Item {
                 Layout.rightMargin: Config.controlCentre.padding
                 visible: Navidrome.configured
                 implicitHeight: nowPlaying.implicitHeight + 24
-                radius: Config.border.rounding - Config.controlCentre.padding / 2
+                radius: Config.radius(Config.border.rounding - Config.controlCentre.padding / 2)
                 color: Config.colours.card
 
                 ColumnLayout {
@@ -252,13 +252,13 @@ Item {
                                 anchors.verticalCenter: parent.verticalCenter
                                 width: parent.width
                                 height: 4
-                                radius: 2
+                                radius: Config.radius(2)
                                 color: Config.colours.button
 
                                 Rectangle {
                                     width: parent.width * (Player.duration > 0 ? Math.min(1, Player.position / Player.duration) : 0)
                                     height: parent.height
-                                    radius: 2
+                                    radius: Config.radius(2)
                                     color: Config.colours.active
                                 }
                             }
@@ -287,7 +287,7 @@ Item {
                 Layout.rightMargin: Config.controlCentre.padding
                 visible: Navidrome.configured
                 implicitHeight: 36
-                radius: height / 2
+                radius: Config.radius(height / 2)
                 color: Config.colours.card
 
                 Text {
@@ -548,7 +548,7 @@ Item {
 
         width: 32
         height: 32
-        radius: 16
+        radius: Config.radius(16)
         color: primary ? Config.colours.active : controlArea.containsMouse ? Config.colours.buttonHover : "transparent"
 
         Text {

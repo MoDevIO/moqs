@@ -129,7 +129,7 @@ Item {
 
                     implicitWidth: 92
                     implicitHeight: 84
-                    radius: 14
+                    radius: Config.radius(14)
                     color: asking ? Config.colours.red : selected ? Config.colours.active : hover.hovered ? Config.colours.buttonHover : Config.colours.button
 
                     Behavior on color {

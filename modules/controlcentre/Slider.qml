@@ -21,7 +21,7 @@ Item {
         id: track
 
         anchors.fill: parent
-        radius: height / 2
+        radius: Config.radius(height / 2)
         color: root.trackColour
         clip: true
 
@@ -29,7 +29,7 @@ Item {
             // Never narrower than the icon area, so the handle stays round.
             width: Math.max(track.height, track.width * Math.min(1, root.value))
             height: parent.height
-            radius: height / 2
+            radius: Config.radius(height / 2)
             color: root.dimmed ? Config.colours.subtext : Config.colours.active
 
             Behavior on width {
