@@ -238,7 +238,7 @@ Singleton {
                     done(`No installed app matches "${a.name}"`);
                     return;
                 }
-                app.execute();
+                Apps.run(app);
                 Launcher.used(app.id);
                 show({ kind: "tool", text: `Opened ${app.name}`, icon: "\u{F0BAD}", ok: true });
                 done(`Started ${app.name}`);

@@ -463,17 +463,17 @@ cat "$1"`, "sh", root.nixRunsPath]
     function runNix(attr: string, terminal: bool): void {
         const record = `( p=$(nix eval --raw "nixpkgs#$1.outPath" 2>/dev/null || NIXPKGS_ALLOW_UNFREE=1 nix eval --impure --raw "nixpkgs#$1.outPath" 2>/dev/null) && printf '%s\t%s\t%s\n' "$1" "$p" "$(date +%s)" >> "$2" ) &`;
         if (terminal) {
-            Quickshell.execDetached([Quickshell.env("TERMINAL") || "kitty", "-e", "sh", "-c", `${record}
+            Apps.start([Quickshell.env("TERMINAL") || "kitty", "-e", "sh", "-c", `${record}
 nix run "nixpkgs#$1" || NIXPKGS_ALLOW_UNFREE=1 nix run --impure "nixpkgs#$1"
-exec "\${SHELL:-sh}"`, "sh", attr, nixRunsPath]);
+exec "\${SHELL:-sh}"`, "sh", attr, nixRunsPath], "");
             return;
         }
-        Quickshell.execDetached(["sh", "-c", `${record}
+        Apps.start(["sh", "-c", `${record}
 notify-send -a moqs -i nix-snowflake "Starting $1" "From nixpkgs. The first start downloads it."
 start=$(date +%s)
 err=$(nix run "nixpkgs#$1" 2>&1 >/dev/null) && exit 0
 case "$err" in *unfree*) err=$(NIXPKGS_ALLOW_UNFREE=1 nix run --impure "nixpkgs#$1" 2>&1 >/dev/null) && exit 0 ;; esac
-[ $(( $(date +%s) - start )) -lt 30 ] && notify-send -a moqs -i dialog-error "Couldn't start $1" "$(printf '%s' "$err" | grep -v '^warning' | tail -n 3)"`, "sh", attr, nixRunsPath]);
+[ $(( $(date +%s) - start )) -lt 30 ] && notify-send -a moqs -i dialog-error "Couldn't start $1" "$(printf '%s' "$err" | grep -v '^warning' | tail -n 3)"`, "sh", attr, nixRunsPath], "");
     }
 
     FileView {

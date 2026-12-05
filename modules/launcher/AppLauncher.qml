@@ -281,9 +281,9 @@ Item {
             if (!item.command)
                 return;
             if (terminal)
-                Quickshell.execDetached([Quickshell.env("TERMINAL") || "kitty", "-e", "sh", "-c", `${item.command}; exec "\${SHELL:-sh}"`]);
+                Apps.start([Quickshell.env("TERMINAL") || "kitty", "-e", "sh", "-c", `${item.command}; exec "\${SHELL:-sh}"`], "");
             else
-                Quickshell.execDetached(["sh", "-c", item.command]);
+                Apps.start(["sh", "-c", item.command], "");
             break;
         case "web":
             if (!item.text)

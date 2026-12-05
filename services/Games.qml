@@ -185,7 +185,7 @@ Singleton {
         starting = game;
         startedAt = Date.now();
         if (game.steamId) {
-            Quickshell.execDetached(["steam", "-silent", `steam://rungameid/${game.steamId}`]);
+            Apps.start(["steam", "-silent", `steam://rungameid/${game.steamId}`], "");
         } else {
             Launcher.used(game.entry.id);
             run(game.entry);
@@ -197,15 +197,9 @@ Singleton {
     function run(entry: var): void {
         const cmd = Array.from(entry.command);
         const i = cmd.findIndex(a => /^steam:\/\/rungameid\//.test(a));
-        if (i < 0 || cmd.includes("-silent")) {
-            entry.execute();
-            return;
-        }
-        cmd.splice(i, 0, "-silent");
-        Quickshell.execDetached(entry.workingDirectory ? {
-            command: cmd,
-            workingDirectory: entry.workingDirectory
-        } : cmd);
+        if (i >= 0 && !cmd.includes("-silent"))
+            cmd.splice(i, 0, "-silent");
+        Apps.start(cmd, entry.workingDirectory ?? "");
     }
 
     function holdDown(address: string): void {
