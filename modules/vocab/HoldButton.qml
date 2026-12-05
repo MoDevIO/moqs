@@ -21,6 +21,8 @@ Rectangle {
     implicitHeight: 36
     radius: Config.radius(height / 2)
     color: area.containsMouse ? Config.colours.buttonHover : Config.colours.button
+
+    Surface {}
     clip: true
 
     Rectangle {

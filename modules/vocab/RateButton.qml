@@ -19,6 +19,8 @@ Rectangle {
     implicitHeight: 52
     radius: Config.radius(12)
     color: area.pressed ? Config.colours.buttonHover : area.containsMouse ? Config.colours.buttonHover : Config.colours.button
+
+    Surface {}
     border.width: chosen ? 1.5 : 0
     border.color: Qt.alpha(root.tint, 0.6)
 
@@ -57,7 +59,7 @@ Rectangle {
             Text {
                 text: root.label
                 color: root.tint
-                font.family: Config.font.family
+                font.family: Config.font.title
                 font.pointSize: Config.font.size
                 font.bold: true
             }

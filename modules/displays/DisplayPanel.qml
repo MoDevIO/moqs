@@ -64,7 +64,7 @@ Item {
                 Text {
                     text: "Displays"
                     color: Config.colours.text
-                    font.family: Config.font.family
+                    font.family: Config.font.title
                     font.pointSize: Config.font.size + 2
                     font.bold: true
                 }
@@ -86,6 +86,10 @@ Item {
                 implicitHeight: 36
                 radius: Config.radius(height / 2)
                 color: Config.colours.card
+
+                Surface {
+                    sunken: true
+                }
 
                 Row {
                     anchors.fill: parent
@@ -171,6 +175,10 @@ Item {
                 implicitHeight: Config.displays.stage
                 radius: Config.radius(14)
                 color: Config.colours.card
+
+                Surface {
+                    sunken: true
+                }
                 clip: true
 
                 Repeater {
@@ -207,7 +215,7 @@ Item {
                                 text: screenBox.modelData.name
                                 elide: Text.ElideRight
                                 color: screenBox.source ? Config.colours.activeText : Config.colours.text
-                                font.family: Config.font.family
+                                font.family: Config.font.title
                                 font.pointSize: Config.font.small
                                 font.bold: true
                             }
@@ -287,7 +295,7 @@ Item {
                     Text {
                         text: picker.monitor?.name ?? ""
                         color: Config.colours.text
-                        font.family: Config.font.family
+                        font.family: Config.font.title
                         font.pointSize: Config.font.size
                         font.bold: true
                     }
@@ -308,6 +316,8 @@ Item {
                     implicitHeight: 36
                     radius: Config.radius(height / 2)
                     color: modeArea.containsMouse ? Config.colours.buttonHover : Config.colours.card
+
+                    Surface {}
 
                     Text {
                         anchors.left: parent.left

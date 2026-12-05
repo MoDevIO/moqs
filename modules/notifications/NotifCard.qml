@@ -44,6 +44,10 @@ Rectangle {
     radius: Config.radius(Config.border.rounding - Config.notifs.padding / 2)
     color: Config.colours.card
 
+    Surface {
+        sunken: true
+    }
+
     Timer {
         running: true
         repeat: true
@@ -120,7 +124,7 @@ Rectangle {
                 text: root.notif?.summary ?? ""
                 elide: Text.ElideRight
                 color: Config.colours.text
-                font.family: Config.font.family
+                font.family: Config.font.title
                 font.pointSize: Config.font.size
                 font.bold: true
             }
@@ -163,6 +167,8 @@ Rectangle {
                         implicitHeight: label.implicitHeight + 12
                         radius: Config.radius(height / 2)
                         color: buttonArea.containsMouse ? Config.colours.buttonHover : Config.colours.button
+
+                        Surface {}
 
                         Behavior on color {
                             ColorAnimation {

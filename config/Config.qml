@@ -7,6 +7,9 @@ Singleton {
     readonly property QtObject border: QtObject {
         readonly property int thickness: 8
         readonly property int rounding: 20
+        // The curve the frame's inner corners are drawn with; rounding still sizes the
+        // panels' hover margins. A theme sets Theme.frameRadius (0 for square corners).
+        readonly property int radius: Theme.frameRadius ?? rounding
         readonly property color colour: Theme.frame
     }
 
@@ -51,6 +54,15 @@ Singleton {
         // Wide enough that the tiles' names (Bluetooth, Visualizer) and states fit.
         readonly property int width: 440
         readonly property int padding: 12
+        readonly property int spacing: 8
+    }
+
+    // The games menu the control centre turns into (the Xbox button, or its Games tile).
+    readonly property QtObject games: QtObject {
+        readonly property int width: 640
+        // Covers in a row (2:3, as Steam's), and rows shown before the grid scrolls.
+        readonly property int columns: 6
+        readonly property int rows: 2
         readonly property int spacing: 8
     }
 
@@ -205,7 +217,8 @@ Singleton {
     readonly property QtObject hyprland: QtObject {
         // Outer gap between windows and the frame.
         readonly property int gapsOut: 4
-        // Window corner rounding: -1 leaves Hyprland's own setting.
-        readonly property int rounding: -1
+        // Window corner rounding, as the theme says (Theme.windowRounding): -1 leaves
+        // Hyprland's own setting.
+        readonly property int rounding: Theme.windowRounding ?? -1
     }
 }

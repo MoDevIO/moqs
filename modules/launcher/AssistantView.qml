@@ -136,6 +136,10 @@ Flickable {
             implicitHeight: pendingColumn.implicitHeight + 20
             radius: Config.radius(12)
             color: Config.colours.card
+
+            Surface {
+                sunken: true
+            }
             border.width: 1
             border.color: Qt.alpha(Config.colours.orange, 0.6)
 

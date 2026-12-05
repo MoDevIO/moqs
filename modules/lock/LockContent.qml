@@ -212,7 +212,7 @@ Item {
                     text: tile.title
                     elide: Text.ElideRight
                     color: Config.colours.text
-                    font.family: Config.font.family
+                    font.family: Config.font.title
                     font.pointSize: Config.font.small
                     font.bold: true
                 }

@@ -186,6 +186,8 @@ Card {
             radius: Config.radius(14)
             color: Config.colours.button
 
+            Surface {}
+
             // Equal columns, whatever their values' lengths.
             Row {
                 id: blockRow
@@ -222,7 +224,7 @@ Card {
                             text: HomeAssistant.value(value.modelData.entity)
                             elide: Text.ElideRight
                             color: Config.colours.text
-                            font.family: Config.font.family
+                            font.family: Config.font.title
                             font.pointSize: Config.font.size
                             font.bold: true
                         }

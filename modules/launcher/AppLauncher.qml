@@ -589,6 +589,8 @@ Item {
                 radius: Config.radius(height / 2)
                 color: Config.colours.button
 
+                Surface {}
+
                 Text {
                     id: searchIcon
 
@@ -702,6 +704,8 @@ Item {
                     Layout.preferredHeight: width * 9 / 16
                     radius: Config.radius(14)
                     color: Config.colours.button
+
+                    Surface {}
                     clip: true
 
                     // Two pictures taking turns, so the old frame stays until the new one is in:

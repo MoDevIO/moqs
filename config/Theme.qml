@@ -16,11 +16,17 @@ Singleton {
     // The roundest any corner inside the panels may be (Config.radius()); a theme can square
     // things off with a few pixels. The frame's own curve isn't affected.
     readonly property real maxRadius: 1000000
+    // The frame's inner corners (Config.border.radius); undefined keeps the border's rounding.
+    readonly property var frameRadius: undefined
+    // Window corners in Hyprland (Config.hyprland.rounding); -1 leaves Hyprland's own.
+    readonly property int windowRounding: -1
 
     readonly property QtObject font: QtObject {
         readonly property string family: "JetBrainsMono Nerd Font"
         // Proportional UI font, for short labels such as the battery percentage.
         readonly property string sans: "Inter"
+        // Titles and names (a tile's, a card's, a song's); a theme can set a display face.
+        readonly property string title: family
         readonly property int size: 12
         readonly property int small: 10
         readonly property int icon: 15

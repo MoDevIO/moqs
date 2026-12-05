@@ -18,6 +18,8 @@ Rectangle {
     radius: Config.radius(height / 2)
     color: active ? Config.colours.active : clickable && hover.hovered ? Config.colours.buttonHover : Config.colours.button
 
+    Surface {}
+
     Behavior on color {
         ColorAnimation {
             duration: 120

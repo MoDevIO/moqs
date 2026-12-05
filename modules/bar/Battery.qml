@@ -13,7 +13,7 @@ Item {
     readonly property real level: device?.percentage ?? 0
     readonly property bool charging: !UPower.onBattery
     readonly property bool low: !charging && level <= 0.15
-    readonly property color colour: low ? "#ff6b6b" : Config.colours.text
+    readonly property color colour: low ? Config.colours.red : Config.colours.text
 
     property bool showPercentage: Config.bar.showBatteryPercentage
 

@@ -50,7 +50,7 @@ ClippingRectangle {
 
         Rectangle {
             anchors.fill: parent
-            color: root.level >= 0.9 ? "#ff6b6b" : Config.colours.active
+            color: root.level >= 0.9 ? Config.colours.red : Config.colours.active
         }
 
         Text {

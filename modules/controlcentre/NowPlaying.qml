@@ -89,6 +89,10 @@ Rectangle {
     radius: Config.radius(Config.border.rounding - Config.controlCentre.padding / 2)
     color: Config.colours.card
 
+    Surface {
+        sunken: true
+    }
+
     // MPRIS doesn't announce position changes while playing, so ask for them.
     Timer {
         running: root.visible && root.playing && !root.own && (root.player?.positionSupported ?? false)
@@ -123,7 +127,7 @@ Rectangle {
                     text: root.title || "Nothing playing"
                     elide: Text.ElideRight
                     color: root.title ? Config.colours.text : Config.colours.subtext
-                    font.family: Config.font.family
+                    font.family: Config.font.title
                     font.pointSize: Config.font.size
                     font.bold: true
                 }

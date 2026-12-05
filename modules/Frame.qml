@@ -51,8 +51,8 @@ Scope {
         WlrLayershell.layer: WlrLayer.Top
         WlrLayershell.exclusionMode: ExclusionMode.Ignore
         // Lets text fields (Wi-Fi password, music search, messages, homework) take typing while their panel is open.
-        // A Matrix reply, the launcher and the session menu take the keyboard outright, so their fields get it without a click.
-        WlrLayershell.keyboardFocus: auth.open || matrix.replying || launcher.open || sessionMenu.open || overview.open || displays.open ? WlrKeyboardFocus.Exclusive : cc.open || music.open || matrix.open || dash.open ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
+        // A Matrix reply, the launcher, the session menu and the games menu take the keyboard outright, so their fields get it without a click.
+        WlrLayershell.keyboardFocus: auth.open || matrix.replying || launcher.open || sessionMenu.open || overview.open || displays.open || cc.games ? WlrKeyboardFocus.Exclusive : cc.open || music.open || matrix.open || dash.open ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
 
         anchors {
             top: true
@@ -64,8 +64,9 @@ Scope {
         // Only the border and panels take input; the interior passes clicks through. While a
         // panel is pulled out the whole screen does, so a quick pull can't leave the pointer
         // outside the frame, where the drag would stop getting its moves. The launcher and the
-        // session menu take the whole screen too, so a click anywhere else closes them.
-        mask: dragging || launcher.open || sessionMenu.open || overview.open || displays.open ? dragMask : frameMask
+        // session menu (and the games menu) take the whole screen too, so a click anywhere else
+        // closes them.
+        mask: dragging || launcher.open || sessionMenu.open || overview.open || displays.open || cc.games ? dragMask : frameMask
 
         readonly property bool dragging: dash.dragging || notifs.dragging || music.dragging || matrix.dragging
 
@@ -169,7 +170,7 @@ Scope {
                 else if (notifs.centreOpen && !notifs.holdOpen && !near(p, win.width - root.side - notifs.targetWidth, win.width, root.top + notifs.targetHeight))
                     notifs.centreOpen = false;
 
-                if (cc.open && !cc.popupOpen && !cc.holdOpen && !near(p, (win.width - cc.targetWidth) / 2, (win.width + cc.targetWidth) / 2, root.top + cc.targetHeight))
+                if (cc.open && !cc.games && !cc.popupOpen && !cc.holdOpen && !near(p, (win.width - cc.targetWidth) / 2, (win.width + cc.targetWidth) / 2, root.top + cc.targetHeight))
                     cc.open = false;
 
                 const r = Config.border.rounding;
@@ -193,7 +194,7 @@ Scope {
                 if (!hovered) {
                     if (!notifs.holdOpen)
                         notifs.centreOpen = false;
-                    if (!cc.popupOpen && !cc.holdOpen)
+                    if (!cc.popupOpen && !cc.holdOpen && !cc.games)
                         cc.open = false;
                     if (!music.holdOpen)
                         music.open = false;
@@ -217,12 +218,16 @@ Scope {
             }
         }
 
-        // While the launcher, session menu, overview or display panel is open, a click
-        // anywhere outside it closes it.
+        // While the launcher, session menu, overview, display panel or games menu is open, a
+        // click anywhere outside it closes it.
         MouseArea {
             anchors.fill: parent
-            visible: launcher.open || sessionMenu.open || overview.open || displays.open
+            visible: launcher.open || sessionMenu.open || overview.open || displays.open || cc.games
             onPressed: {
+                if (cc.games) {
+                    Games.open = false;
+                    cc.open = false;
+                }
                 Launcher.open = false;
                 Lock.menuOpen = false;
                 Overview.open = false;
@@ -288,10 +293,18 @@ Scope {
             width: win.width - root.side * 2 + overflow * 2
             height: win.height - root.top - root.side + overflow * 2
             color: "transparent"
-            radius: Config.border.rounding + overflow
+            radius: Config.border.radius + overflow
             border.width: overflow
             border.color: Config.border.colour
             antialiasing: true
+        }
+
+        // A theme's decoration of the frame, if it has one.
+        FrameDecor {
+            anchors.fill: parent
+            side: root.side
+            barHeight: root.top
+            closed: root.closed
         }
 
         // The lock pane, below the bar so the bar fades out over it rather than being covered.
@@ -329,6 +342,7 @@ Scope {
                 screen: root.modelData
                 onClockClicked: {
                     Owly.closeSend();
+                    Games.open = false;
                     Launcher.open = false;
                     Lock.menuOpen = false;
                     Overview.open = false;
@@ -338,6 +352,7 @@ Scope {
                 }
                 onUpdatesClicked: {
                     Owly.closeSend();
+                    Games.open = false;
                     Launcher.open = false;
                     Lock.menuOpen = false;
                     Overview.open = false;
@@ -360,6 +375,7 @@ Scope {
             ControlCentre {
                 id: cc
 
+                games: Games.on(root.modelData)
                 anchors.top: parent.top
                 anchors.topMargin: root.top
                 anchors.horizontalCenter: parent.horizontalCenter
@@ -427,6 +443,7 @@ Scope {
                 // The control centre, send panel and overview share its spot.
                 onOpenChanged: if (open) {
                     cc.open = false;
+                    Games.open = false;
                     Owly.closeSend();
                     Overview.open = false;
                     if (Displays.open)
@@ -445,6 +462,7 @@ Scope {
                 // It shares the launcher's spot.
                 onOpenChanged: if (open) {
                     cc.open = false;
+                    Games.open = false;
                     Owly.closeSend();
                     Overview.open = false;
                     if (Displays.open)
@@ -464,6 +482,7 @@ Scope {
                 // It shares the launcher's spot.
                 onOpenChanged: if (open) {
                     cc.open = false;
+                    Games.open = false;
                     Owly.closeSend();
                     Launcher.open = false;
                     Lock.menuOpen = false;
@@ -483,6 +502,7 @@ Scope {
                 // It shares the launcher's spot; a display plugged in takes it over.
                 onOpenChanged: if (open) {
                     cc.open = false;
+                    Games.open = false;
                     Owly.closeSend();
                     Launcher.open = false;
                     Lock.menuOpen = false;
@@ -500,6 +520,7 @@ Scope {
                 anchors.horizontalCenter: parent.horizontalCenter
                 onOpenChanged: if (open) {
                     cc.open = false;
+                    Games.open = false;
                     Owly.closeSend();
                     Launcher.open = false;
                     Lock.menuOpen = false;
@@ -507,6 +528,13 @@ Scope {
                     if (Displays.open)
                         Displays.close();
                 }
+            }
+
+            // A controller connecting, or its Xbox button held down to disconnect it.
+            GamepadStatus {
+                anchors.top: parent.top
+                anchors.topMargin: root.top
+                anchors.horizontalCenter: parent.horizontalCenter
             }
 
             MusicPanel {

@@ -131,7 +131,7 @@ Card {
                                     text: lesson.modelData.subject
                                     elide: Text.ElideRight
                                     color: lesson.fg
-                                    font.family: Config.font.family
+                                    font.family: Config.font.title
                                     font.pointSize: Config.font.small
                                     font.bold: true
                                     font.strikeout: lesson.modelData.cancelled

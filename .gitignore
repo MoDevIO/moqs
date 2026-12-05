@@ -17,3 +17,6 @@ german-words.txt
 
 result
 result-*
+
+# Python bytecode from running the helpers in scripts/
+__pycache__/

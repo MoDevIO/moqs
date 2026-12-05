@@ -134,7 +134,7 @@ Item {
                     Layout.fillWidth: true
                     text: "Notifications"
                     color: Config.colours.text
-                    font.family: Config.font.family
+                    font.family: Config.font.title
                     font.pointSize: Config.font.size
                     font.bold: true
                 }

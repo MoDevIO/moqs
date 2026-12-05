@@ -137,6 +137,10 @@ Variants {
             radius: Config.radius(height / 2)
             color: Config.colours.card
 
+            Surface {
+                sunken: true
+            }
+
             Text {
                 id: size
 
@@ -156,6 +160,10 @@ Variants {
             height: hint.implicitHeight + 14
             radius: Config.radius(height / 2)
             color: Config.colours.card
+
+            Surface {
+                sunken: true
+            }
 
             Text {
                 id: hint

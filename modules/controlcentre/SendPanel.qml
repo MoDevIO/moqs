@@ -66,7 +66,7 @@ Item {
                     text: `Send to ${root.name}`
                     elide: Text.ElideRight
                     color: Config.colours.text
-                    font.family: Config.font.family
+                    font.family: Config.font.title
                     font.pointSize: Config.font.size
                     font.bold: true
                 }
@@ -122,6 +122,8 @@ Item {
                 implicitHeight: 96
                 radius: Config.radius(Config.border.rounding - Config.controlCentre.padding / 2)
                 color: hovered ? Config.colours.buttonHover : Config.colours.card
+
+                Surface {}
                 border.width: 1
                 border.color: hovered ? Config.colours.text : Config.colours.muted
 
@@ -174,7 +176,7 @@ Item {
                                 return "\u{F0552}";
                             }
                         }
-                        color: Owly.sendState === "failed" ? "#ff6b6b" : Config.colours.text
+                        color: Owly.sendState === "failed" ? Config.colours.red : Config.colours.text
                         font.family: Config.font.family
                         font.pointSize: 20
 
@@ -200,7 +202,7 @@ Item {
                         horizontalAlignment: Text.AlignHCenter
                         text: Owly.sendState === "idle" ? (zone.hovered ? "Release to send" : "Drag files to send here") : zone.progressing ? `${Math.floor(zone.progress * 100)} % · ${zone.size(Owly.sendSent)} of ${zone.size(Owly.sendTotal)}${zone.eta(Owly.sendRemaining)}` : Owly.sendDetail
                         elide: Text.ElideRight
-                        color: Owly.sendState === "failed" ? "#ff6b6b" : Config.colours.subtext
+                        color: Owly.sendState === "failed" ? Config.colours.red : Config.colours.subtext
                         font.family: Config.font.family
                         font.pointSize: Config.font.small
                     }

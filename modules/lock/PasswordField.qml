@@ -43,6 +43,8 @@ ColumnLayout {
         implicitHeight: 44
         radius: Config.radius(height / 2)
         color: Config.colours.button
+
+        Surface {}
         border.width: root.failed ? 1.5 : 0
         border.color: Config.colours.red
 

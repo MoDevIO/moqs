@@ -28,7 +28,7 @@ Rectangle {
             Text {
                 text: root.title
                 color: Config.colours.text
-                font.family: Config.font.family
+                font.family: Config.font.title
                 font.pointSize: Config.font.size
                 font.bold: true
             }

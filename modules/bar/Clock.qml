@@ -60,7 +60,7 @@ Item {
             anchors.verticalCenter: parent.verticalCenter
             text: Qt.formatDateTime(clock.date, "HH:mm")
             color: Config.colours.text
-            font.family: Config.font.family
+            font.family: Config.font.title
             font.pointSize: Config.font.size
             font.bold: true
         }

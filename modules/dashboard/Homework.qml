@@ -39,6 +39,8 @@ Card {
             radius: Config.radius(height / 2)
             color: Config.colours.button
 
+            Surface {}
+
             Text {
                 id: plus
 
@@ -111,13 +113,15 @@ Card {
                     radius: Config.radius(height / 2)
                     color: Config.colours.active
 
+                    Surface {}
+
                     Text {
                         id: examLabel
 
                         anchors.centerIn: parent
                         text: "Exam"
                         color: Config.colours.activeText
-                        font.family: Config.font.family
+                        font.family: Config.font.title
                         font.pointSize: Config.font.small - 1
                         font.bold: true
                     }
@@ -263,7 +267,7 @@ Card {
                                     text: entry.modelData.subject
                                     elide: Text.ElideRight
                                     color: entry.modelData.done ? Config.colours.subtext : Config.colours.text
-                                    font.family: Config.font.family
+                                    font.family: Config.font.title
                                     font.pointSize: Config.font.small
                                     font.bold: true
                                 }
@@ -337,6 +341,8 @@ Card {
                     Layout.fillWidth: true
                     implicitHeight: 1
                     color: Config.colours.button
+
+                    Surface {}
                 }
             }
 
@@ -396,7 +402,7 @@ Card {
                         Text {
                             text: exam.modelData.subject
                             color: Config.colours.text
-                            font.family: Config.font.family
+                            font.family: Config.font.title
                             font.pointSize: Config.font.small
                             font.bold: true
                         }

@@ -268,7 +268,7 @@ Item {
                     text: root.room ? Matrix.roomName(root.room) : "Matrix"
                     elide: Text.ElideRight
                     color: Config.colours.text
-                    font.family: Config.font.family
+                    font.family: Config.font.title
                     font.pointSize: Config.font.size
                     font.bold: true
                 }
@@ -293,7 +293,7 @@ Item {
                 verticalAlignment: Text.AlignVCenter
                 textFormat: Text.PlainText
                 text: Matrix.secretError ? Matrix.secretError : !Matrix.configured ? `Run gomuks-web, log in at http://localhost:29325, then create ${Quickshell.shellPath("matrix.json")}:\n\n{\n  "url": "http://localhost:29325",\n  "username": "gomuks web user",\n  "password": "…"\n}\n\n("passwordCommand" works instead of "password".)` : root.statusText
-                color: Matrix.status === "error" && Matrix.configured ? "#ff6b6b" : Config.colours.subtext
+                color: Matrix.status === "error" && Matrix.configured ? Config.colours.red : Config.colours.subtext
                 font.family: Config.font.family
                 font.pointSize: Config.font.small
             }
@@ -307,6 +307,10 @@ Item {
                 implicitHeight: 36
                 radius: Config.radius(height / 2)
                 color: Config.colours.card
+
+                Surface {
+                    sunken: true
+                }
 
                 Text {
                     id: searchIcon
@@ -387,6 +391,8 @@ Item {
                         implicitHeight: 26
                         radius: Config.radius(height / 2)
                         color: chipArea.containsMouse ? Config.colours.buttonHover : Config.colours.button
+
+                        Surface {}
                         border.width: active ? 1.5 : 0
                         border.color: Config.colours.text
 
@@ -473,6 +479,10 @@ Item {
                         radius: Config.radius(14)
                         color: Config.colours.card
 
+                        Surface {
+                            sunken: true
+                        }
+
                         RowLayout {
                             anchors.fill: parent
                             anchors.leftMargin: 8
@@ -494,7 +504,7 @@ Item {
                                     text: invite.modelData.name
                                     elide: Text.ElideRight
                                     color: Config.colours.text
-                                    font.family: Config.font.family
+                                    font.family: Config.font.title
                                     font.pointSize: Config.font.small
                                     font.bold: true
                                 }
@@ -602,6 +612,8 @@ Item {
                             radius: Config.radius(14)
                             color: hitArea.containsMouse ? Config.colours.buttonHover : "transparent"
 
+                            Surface {}
+
                             MouseArea {
                                 id: hitArea
 
@@ -645,7 +657,7 @@ Item {
                                             text: `${Matrix.senderName(hit.modelData.room_id, hit.modelData.sender)} · ${Matrix.roomName(hit.room)}`
                                             elide: Text.ElideRight
                                             color: Config.colours.text
-                                            font.family: Config.font.family
+                                            font.family: Config.font.title
                                             font.pointSize: Config.font.small
                                             font.bold: true
                                         }
@@ -797,6 +809,8 @@ Item {
                             radius: Config.radius(10)
                             color: roomRow.highlight ? Config.colours.active : Config.colours.button
 
+                            Surface {}
+
                             Text {
                                 id: count
 
@@ -866,7 +880,7 @@ Item {
                         leftPadding: msg.indent + 10
                         text: Matrix.senderName(root.roomId, msg.evt.sender)
                         color: Config.colours.subtext
-                        font.family: Config.font.family
+                        font.family: Config.font.title
                         font.pointSize: Config.font.small
                         font.bold: true
                     }
@@ -887,6 +901,8 @@ Item {
                             height: content.implicitHeight + (body.visible ? 14 : 8)
                             radius: Config.radius(14)
                             color: msg.own ? Config.colours.active : Config.colours.card
+
+                            Surface {}
 
                             Column {
                                 id: content
@@ -987,6 +1003,8 @@ Item {
                                 visible: !msg.evt.event_id.startsWith("~")
                                 color: reactArea.containsMouse || root.pickerFor === msg.evt.event_id ? Config.colours.buttonHover : "transparent"
 
+                                Surface {}
+
                                 Text {
                                     anchors.centerIn: parent
                                     text: "\u{F01F5}"
@@ -1013,7 +1031,7 @@ Item {
                         rightPadding: 6
                         leftPadding: 6
                         text: "Failed to send"
-                        color: "#ff6b6b"
+                        color: Config.colours.red
                         font.family: Config.font.family
                         font.pointSize: Config.font.small
                     }
@@ -1034,6 +1052,8 @@ Item {
                                 height: 32
                                 radius: Config.radius(16)
                                 color: pickArea.containsMouse ? Config.colours.buttonHover : Config.colours.card
+
+                                Surface {}
 
                                 Text {
                                     anchors.centerIn: parent
@@ -1080,6 +1100,8 @@ Item {
                                 height: 24
                                 radius: Config.radius(12)
                                 color: mine ? Config.colours.active : chipArea.containsMouse ? Config.colours.buttonHover : Config.colours.card
+
+                                Surface {}
 
                                 Row {
                                     id: chipRow
@@ -1131,6 +1153,10 @@ Item {
                 implicitHeight: Math.max(38, input.implicitHeight + 20)
                 radius: Config.radius(19)
                 color: Config.colours.card
+
+                Surface {
+                    sunken: true
+                }
 
                 TextEdit {
                     id: input

@@ -229,13 +229,17 @@ Item {
                         radius: Config.radius(height / 2)
                         color: Qt.alpha(Config.colours.card, 0.85)
 
+                        Surface {
+                            sunken: true
+                        }
+
                         Text {
                             id: number
 
                             anchors.centerIn: parent
                             text: cell.modelData
                             color: cell.wsId === root.activeId ? Config.colours.text : Config.colours.subtext
-                            font.family: Config.font.family
+                            font.family: Config.font.title
                             font.pointSize: Config.font.small
                             font.bold: true
                         }

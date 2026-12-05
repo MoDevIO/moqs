@@ -48,7 +48,7 @@ Card {
             Text {
                 text: Weather.current ? Weather.degrees(Weather.current.temp) : ""
                 color: Config.colours.text
-                font.family: Config.font.family
+                font.family: Config.font.title
                 font.pointSize: 26
                 font.bold: true
             }
@@ -62,7 +62,7 @@ Card {
                     text: Weather.current ? `${Weather.describe(Weather.current.code)} · feels ${Weather.degrees(Weather.current.feels)}` : ""
                     elide: Text.ElideRight
                     color: Config.colours.text
-                    font.family: Config.font.family
+                    font.family: Config.font.title
                     font.pointSize: Config.font.small
                     font.bold: true
                 }
@@ -85,6 +85,8 @@ Card {
             implicitHeight: hourRow.implicitHeight + 16
             radius: Config.radius(14)
             color: Config.colours.button
+
+            Surface {}
 
             RowLayout {
                 id: hourRow

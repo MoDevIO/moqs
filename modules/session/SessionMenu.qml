@@ -132,6 +132,8 @@ Item {
                     radius: Config.radius(14)
                     color: asking ? Config.colours.red : selected ? Config.colours.active : hover.hovered ? Config.colours.buttonHover : Config.colours.button
 
+                    Surface {}
+
                     Behavior on color {
                         ColorAnimation {
                             duration: 150

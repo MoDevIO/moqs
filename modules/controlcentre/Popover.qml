@@ -76,6 +76,10 @@ PopupWindow {
         // Rows inside are pills 6px in; this keeps the corners running parallel to theirs.
         radius: Config.radius(18 + 6)
         color: Config.colours.card
+
+        Surface {
+            sunken: true
+        }
         border.width: 1
         border.color: Config.colours.muted
         // Grows out of the corner at the click.

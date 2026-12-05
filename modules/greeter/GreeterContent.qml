@@ -90,11 +90,13 @@ Item {
                     radius: Config.radius(14)
                     color: Config.colours.button
 
+                    Surface {}
+
                     Text {
                         anchors.centerIn: parent
                         text: Greeter.displayName(Greeter.user).charAt(0).toUpperCase()
                         color: Config.colours.text
-                        font.family: Config.font.family
+                        font.family: Config.font.title
                         font.pointSize: Config.font.small
                         font.bold: true
                     }
@@ -103,7 +105,7 @@ Item {
                 Text {
                     text: Greeter.displayName(Greeter.user) || "No users"
                     color: Config.colours.text
-                    font.family: Config.font.family
+                    font.family: Config.font.title
                     font.pointSize: Config.font.size
                     font.bold: true
 
@@ -147,6 +149,8 @@ Item {
                 implicitHeight: 32
                 radius: Config.radius(height / 2)
                 color: sessionArea.containsMouse || root.picking ? Config.colours.buttonHover : "transparent"
+
+                Surface {}
 
                 RowLayout {
                     id: sessionRow
@@ -196,6 +200,10 @@ Item {
                     height: sessionList.implicitHeight + 12
                     radius: Config.radius(Config.border.rounding - 6)
                     color: Config.colours.card
+
+                    Surface {
+                        sunken: true
+                    }
                     visible: root.picking
                     z: 10
 
@@ -221,6 +229,8 @@ Item {
                                 height: 34
                                 radius: Config.radius(height / 2)
                                 color: optionArea.containsMouse ? Config.colours.buttonHover : chosen ? Config.colours.button : "transparent"
+
+                                Surface {}
 
                                 RowLayout {
                                     anchors.fill: parent
@@ -276,6 +286,10 @@ Item {
         implicitHeight: 52
         radius: Config.radius(Config.border.rounding - Config.dashboard.padding / 2)
         color: Config.colours.card
+
+        Surface {
+            sunken: true
+        }
         Component.onCompleted: Weather.refreshIfStale()
 
         RowLayout {
@@ -323,6 +337,8 @@ Item {
                 height: 40
                 radius: Config.radius(20)
                 color: powerArea.containsMouse ? Config.colours.buttonHover : Config.colours.button
+
+                Surface {}
 
                 Text {
                     anchors.centerIn: parent

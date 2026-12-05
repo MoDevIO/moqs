@@ -223,7 +223,7 @@ ColumnLayout {
             wrapMode: Text.Wrap
             text: !Vocab.server ? "No vocabulary server is set: services.moqs.vocab.server" : Vocab.serverError ? Vocab.serverError : !Vocab.serverState ? "" : Vocab.cards.length ? [Vocab.todayAnswers.n ? `Today: ${Vocab.todayAnswers.n} answered, ${Math.round(Vocab.todayAnswers.r / Vocab.todayAnswers.n * 100)} % right` : "", Vocab.nextDue ? `The next word is due ${root.when(Vocab.nextDue)}` : ""].filter(x => x).join("\n") : `Type +word = translation below, or add words on ${Vocab.server}`
             color: Config.colours.subtext
-            font.family: Config.font.family
+            font.family: Config.font.title
             font.pointSize: Config.font.small
         }
 
@@ -249,7 +249,7 @@ ColumnLayout {
             opacity: root.item && root.phase !== "ask" ? 1 : 0
             text: !root.item || root.phase === "ask" ? " " : root.phase === "rate" ? `\u{F012C} ${root.item.answer}` : root.item.answer
             color: root.phase === "wrong" ? Config.colours.red : Config.colours.green
-            font.family: Config.font.family
+            font.family: Config.font.title
             font.pointSize: Config.font.size + 4
             font.bold: true
 
@@ -269,7 +269,7 @@ ColumnLayout {
             wrapMode: Text.Wrap
             text: !root.session.confused ? "" : root.item?.dir === "<" ? `You typed ${root.session.confused.front}, which is ${root.session.confused.back}` : `Mixed up: that's ${root.session.confused.front} = ${root.session.confused.back}`
             color: Config.colours.yellow
-            font.family: Config.font.family
+            font.family: Config.font.title
             font.pointSize: Config.font.small
         }
 
@@ -282,7 +282,7 @@ ColumnLayout {
             wrapMode: Text.Wrap
             textFormat: Text.StyledText
             text: visible ? `<font color="${Config.colours.subtext}">You typed </font>${root.paint(root.session.compare)}` : ""
-            font.family: Config.font.family
+            font.family: Config.font.title
             font.pointSize: Config.font.small
         }
 
@@ -295,13 +295,15 @@ ColumnLayout {
             radius: Config.radius(height / 2)
             color: overruleArea.containsMouse ? Config.colours.buttonHover : Config.colours.button
 
+            Surface {}
+
             Text {
                 id: overruleText
 
                 anchors.centerIn: parent
                 text: "\u{F012C} I got it right · Ctrl+Enter"
                 color: Config.colours.subtext
-                font.family: Config.font.family
+                font.family: Config.font.title
                 font.pointSize: Config.font.small
             }
 
@@ -328,7 +330,7 @@ ColumnLayout {
             wrapMode: Text.Wrap
             text: root.session.note
             color: Config.colours.subtext
-            font.family: Config.font.family
+            font.family: Config.font.title
             font.pointSize: Config.font.small
         }
 
@@ -367,7 +369,7 @@ ColumnLayout {
             wrapMode: Text.Wrap
             text: root.item?.card.hint ?? ""
             color: Config.colours.subtext
-            font.family: Config.font.family
+            font.family: Config.font.title
             font.pointSize: Config.font.small
             font.italic: true
         }
@@ -380,7 +382,7 @@ ColumnLayout {
             wrapMode: Text.Wrap
             text: `\u{F0335} ${root.item?.card.mnemonic ?? ""}`
             color: Config.colours.text
-            font.family: Config.font.family
+            font.family: Config.font.title
             font.pointSize: Config.font.small
         }
 
@@ -392,7 +394,7 @@ ColumnLayout {
             wrapMode: Text.Wrap
             text: Mnemonic.loading ? "Thinking of mnemonics…" : `No mnemonics: ${Mnemonic.error}`
             color: Config.colours.muted
-            font.family: Config.font.family
+            font.family: Config.font.title
             font.pointSize: Config.font.small
         }
 
@@ -416,7 +418,7 @@ ColumnLayout {
                     wrapMode: Text.Wrap
                     text: `${suggestion.index + 1}  ${suggestion.modelData}`
                     color: pick.containsMouse ? Config.colours.text : Config.colours.yellow
-                    font.family: Config.font.family
+                    font.family: Config.font.title
                     font.pointSize: Config.font.small
 
                     MouseArea {
@@ -442,7 +444,7 @@ ColumnLayout {
             wrapMode: Text.Wrap
             text: "Hard to remember? Type # and a mnemonic (a sentence with a word that sounds like it)"
             color: Config.colours.muted
-            font.family: Config.font.family
+            font.family: Config.font.title
             font.pointSize: Config.font.small
         }
 
@@ -457,7 +459,7 @@ ColumnLayout {
                 visible: root.suggested
                 text: `${root.phase === "rate" ? "Alt+" : ""}1–${Mnemonic.suggestions.length} keeps one`
                 color: Config.colours.muted
-                font.family: Config.font.family
+                font.family: Config.font.title
                 font.pointSize: Config.font.small
             }
 
@@ -477,6 +479,8 @@ ColumnLayout {
             implicitHeight: 40
             radius: Config.radius(height / 2)
             color: Config.colours.button
+
+            Surface {}
             border.width: root.phase === "wrong" ? 1.5 : 0
             border.color: Config.colours.red
 

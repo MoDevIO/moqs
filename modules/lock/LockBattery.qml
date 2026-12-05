@@ -7,7 +7,7 @@ import qs.services
 // empty, or to full while charging). Hidden on machines without a laptop battery.
 RowLayout {
     readonly property bool low: BatteryAlerts.onBattery && BatteryAlerts.level <= 0.15
-    readonly property color colour: low ? "#ff6b6b" : Config.colours.text
+    readonly property color colour: low ? Config.colours.red : Config.colours.text
 
     visible: BatteryAlerts.laptop
     spacing: 6

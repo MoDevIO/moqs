@@ -12,6 +12,10 @@ Item {
     id: root
 
     property bool open: false
+    // Turned into the games menu (see Games), from the Games tile or a controller's Xbox
+    // button; it grows out of the bar as this if the panel wasn't open, and turns back into
+    // the panel when closed if it was.
+    property bool games: false
     // Which list's popover is up: "", "wifi", "bluetooth", "airdrop", "power", "audio",
     // "visualizer", "clipboard" or "updates".
     property string expanded: ""
@@ -56,8 +60,8 @@ Item {
             root.toggle("updates", updatesTile.expandButton, true)
     }
 
-    readonly property real targetWidth: open ? Config.controlCentre.width : 0
-    readonly property real targetHeight: open ? content.implicitHeight : 0
+    readonly property real targetWidth: games ? Config.games.width + Config.controlCentre.padding * 2 : open ? Config.controlCentre.width : 0
+    readonly property real targetHeight: games ? gamesView.implicitHeight + Config.controlCentre.padding * 2 : open ? content.implicitHeight : 0
 
     readonly property PwNode sink: Pipewire.defaultAudioSink
     readonly property BluetoothAdapter adapter: Bluetooth.defaultAdapter
@@ -70,6 +74,11 @@ Item {
         return "";
     }
     readonly property var btConnected: adapter?.devices.values.filter(d => d.connected) ?? []
+
+    onGamesChanged: if (games) {
+        expanded = "";
+        popover.close();
+    }
 
     onOpenChanged: {
         if (!open) {
@@ -123,7 +132,9 @@ Item {
             anchors.horizontalCenter: parent.horizontalCenter
             width: Config.controlCentre.width - Config.controlCentre.padding * 2
             spacing: Config.controlCentre.spacing
-            opacity: root.open ? 1 : 0
+            opacity: root.open && !root.games ? 1 : 0
+            visible: opacity > 0
+            enabled: !root.games
 
             Behavior on opacity {
                 Anim {}
@@ -299,6 +310,17 @@ Item {
                     onExpandClicked: root.toggle("themes", expandButton)
                 }
 
+                // Every game installed; the whole tile turns the panel into them.
+                Tile {
+                    Layout.fillWidth: true
+                    Layout.preferredWidth: 1
+                    expandable: false
+                    icon: "\u{F0B82}"
+                    title: "Games"
+                    subtitle: `${Games.games.length} installed${Games.pads ? " · controller on" : ""}`
+                    onClicked: Games.show()
+                }
+
                 // Clipboard history; the whole tile opens it.
                 Tile {
                     Layout.fillWidth: true
@@ -352,6 +374,29 @@ Item {
 
             Item {
                 implicitHeight: Config.controlCentre.padding - Config.controlCentre.spacing
+            }
+        }
+    }
+
+    // The games menu, at its full width while the panel morphs into it.
+    Item {
+        anchors.fill: parent
+        clip: true
+
+        GamesView {
+            id: gamesView
+
+            anchors.top: parent.top
+            anchors.topMargin: Config.controlCentre.padding
+            anchors.horizontalCenter: parent.horizontalCenter
+            width: Config.games.width
+            active: root.games
+            opacity: root.games ? 1 : 0
+            visible: opacity > 0
+            enabled: root.games
+
+            Behavior on opacity {
+                Anim {}
             }
         }
     }

@@ -18,6 +18,8 @@ Rectangle {
     radius: Config.radius(height / 2)
     color: active ? Config.colours.active : area.containsMouse ? Config.colours.buttonHover : "transparent"
 
+    Surface {}
+
     Behavior on color {
         ColorAnimation {
             duration: 120

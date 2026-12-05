@@ -56,6 +56,10 @@ Rectangle {
     radius: Config.radius(Config.border.rounding - Config.controlCentre.padding / 2)
     color: Config.colours.card
 
+    Surface {
+        sunken: true
+    }
+
     ColumnLayout {
         id: layout
 
@@ -123,6 +127,8 @@ Rectangle {
                     implicitHeight: 32
                     radius: Config.radius(height / 2)
                     color: Config.colours.button
+
+                    Surface {}
 
                     onVisibleChanged: {
                         psk.text = "";

@@ -81,7 +81,7 @@ Item {
                 Layout.fillWidth: true
                 text: Updates.behind < 0 ? (Updates.checkError || "Checking nixpkgs…") : Updates.behind === 0 ? "nixpkgs is up to date" : `nixpkgs is ${Updates.behind} day${Updates.behind === 1 ? "" : "s"} behind`
                 color: Config.colours.text
-                font.family: Config.font.family
+                font.family: Config.font.title
                 font.pointSize: Config.font.size
                 font.bold: true
                 wrapMode: Text.Wrap
@@ -277,6 +277,8 @@ Item {
             implicitHeight: tailText.implicitHeight + 12
             radius: Config.radius(8)
             color: Config.colours.button
+
+            Surface {}
 
             Text {
                 id: tailText

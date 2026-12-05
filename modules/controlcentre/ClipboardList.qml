@@ -46,6 +46,8 @@ Item {
                 radius: Config.radius(height / 2)
                 color: Config.colours.button
 
+                Surface {}
+
                 TextInput {
                     id: search
 
@@ -86,6 +88,8 @@ Item {
                 radius: Config.radius(height / 2)
                 visible: Clipboard.entries.length > 0
                 color: clearArea.containsMouse ? Config.colours.buttonHover : Config.colours.button
+
+                Surface {}
 
                 Text {
                     anchors.centerIn: parent
@@ -192,6 +196,8 @@ Item {
                         radius: Config.radius(width / 2)
                         opacity: row.current ? 1 : 0
                         color: removeArea.containsMouse ? Config.colours.buttonHover : "transparent"
+
+                        Surface {}
 
                         Text {
                             anchors.centerIn: parent

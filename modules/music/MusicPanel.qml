@@ -168,6 +168,10 @@ Item {
                 radius: Config.radius(Config.border.rounding - Config.controlCentre.padding / 2)
                 color: Config.colours.card
 
+                Surface {
+                    sunken: true
+                }
+
                 ColumnLayout {
                     id: nowPlaying
 
@@ -194,7 +198,7 @@ Item {
                                 text: Player.current?.title ?? "Nothing playing"
                                 elide: Text.ElideRight
                                 color: Player.current ? Config.colours.text : Config.colours.subtext
-                                font.family: Config.font.family
+                                font.family: Config.font.title
                                 font.pointSize: Config.font.size
                                 font.bold: true
                             }
@@ -290,6 +294,10 @@ Item {
                 radius: Config.radius(height / 2)
                 color: Config.colours.card
 
+                Surface {
+                    sunken: true
+                }
+
                 Text {
                     id: searchIcon
 
@@ -377,7 +385,7 @@ Item {
                     text: Navidrome.album ? `${Navidrome.album.name} · ${Navidrome.album.artist}` : Navidrome.artist ? Navidrome.artist.name : "Albums"
                     elide: Text.ElideRight
                     color: Config.colours.text
-                    font.family: Config.font.family
+                    font.family: Config.font.title
                     font.pointSize: Config.font.small
                     font.bold: true
                 }
@@ -444,7 +452,7 @@ Item {
                 horizontalAlignment: Text.AlignHCenter
                 verticalAlignment: Text.AlignVCenter
                 text: Navidrome.error || (Navidrome.loading ? "Loading…" : Navidrome.results ? "No results" : Navidrome.artist ? "Nothing by this artist" : "No albums")
-                color: Navidrome.error ? "#ff6b6b" : Config.colours.subtext
+                color: Navidrome.error ? Config.colours.red : Config.colours.subtext
                 font.family: Config.font.family
                 font.pointSize: Config.font.small
             }

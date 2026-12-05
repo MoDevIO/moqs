@@ -20,6 +20,8 @@ Rectangle {
     radius: Config.radius(12)
     color: active ? Config.colours.active : area.containsMouse ? Config.colours.buttonHover : "transparent"
 
+    Surface {}
+
     Behavior on color {
         ColorAnimation {
             duration: 120
@@ -57,7 +59,7 @@ Rectangle {
                 text: root.title
                 elide: Text.ElideRight
                 color: root.active ? Config.colours.activeText : Config.colours.text
-                font.family: Config.font.family
+                font.family: Config.font.title
                 font.pointSize: Config.font.small
                 font.bold: true
             }

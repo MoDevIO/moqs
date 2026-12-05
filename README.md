@@ -64,6 +64,7 @@ A minimal [Quickshell](https://quickshell.org) shell for Hyprland. Black frame a
 | Top centre | App launcher: type to search installed apps (the ones you start most come first), Matrix rooms and recent files; Enter or click to start or open one, ↑/↓ or Tab to move, Esc or a click elsewhere to close. A first character switches mode: `=` calculates (`=sqrt(2)*3,5`) and converts units (`=5 km in mi`, `=100 F to C`, `=2^10 MiB in GB`; Enter copies), `!` runs a command (Shift+Enter in a terminal, `$TERMINAL` or kitty), `>` controls Home Assistant (`>desk lamp` toggles, `>desk lamp off`, `>desk lamp 40` dims, `>heater 21` sets a thermostat, `>lights off` turns all lights off; sensors' Enter copies the value; results come by kind: lights, vacuums, switches, sensors, media players, buttons and values, the rest, then cameras, whose Enter shows their picture, a new frame every second, until Esc or Enter), `?` searches the web or opens an address, `:` finds an emoji to copy (`:joy`), `;` practises vocabulary (see below), `/` lists recent files, `@` sends a Matrix message (`@lena see you at 8`; the room's name, or the start of it, then the message; without one Enter opens the room), `,` lists open windows by title or app, the last used first and the one in focus last, so Enter alone goes back to the previous window (Enter goes to the one picked, on whatever workspace; Shift+Enter brings it to the workspace shown; Ctrl+Delete closes it, and the launcher stays open for the next), `#` searches nixpkgs and starts a package with `nix run nixpkgs#…` (Shift+Enter in a terminal; unfree ones allowed; `#` alone lists the ones started before that are still in the store, until the garbage collector removes them; the index of `nix search nixpkgs ^` is kept in `$XDG_CACHE_HOME/moqs/nixpkgs.json` and rebuilt after three days, which takes a minute after a nixpkgs update) In every mode, ↑ in the empty field brings back what was run before (`=…`, `>…`, `!…` and the rest, kept in `$XDG_STATE_HOME/moqs/launcher-history.json`), ↓ goes forward again | `qs ipc call launcher toggle` (also `open`, `close`); bind it to a key in Hyprland |
 | Top centre | Workspace overview: this monitor's workspaces with live pictures of their windows; click a window to go to it, a workspace to go there, drag a window onto another workspace to move it | Right-click the workspace dots, or `qs ipc call overview toggle` (also `open`, `close`) |
 | Top centre | Control centre: Wi-Fi, Bluetooth, AirDrop and power profile tiles with lists, night light (hyprsunset from sunset to sunrise where the weather is; a click turns it on or off until the next one), the audio visualizer (cava, as bars along the bottom border while something plays; its chevron sets how high they reach), clipboard history, Capture (a click dims the screen to pick what to take: click a window, drag a region, or press Space for the whole screen, Esc to give up; its chevron also has the screen or the active window at once, and recording a picked window or region or the screen; while recording, the tile or the red dot left of the clock stops it; saved to `~/Pictures/Screenshots`, screenshots also copied; **Copy text** reads the text in a picked window or region with tesseract and copies it, in the languages of `services.moqs.capture.ocrLanguages`, English and German by default; `qs ipc call capture screenshot|text|record pick|screen|window`), Updates (see below), volume with output picker, brightness, now playing | Click the clock |
+| Top centre | Games: the control centre turns into a compact grid of every installed game's cover, the last played first: Steam's (from its manifests, with the covers from Steam's library cache) and apps in the Game category, which show their icon on a card of the same shape. The d-pad or left stick (or the arrows) move, A or Enter plays the picked one, or switches to it if it's running (a green dot), LB and RB jump a row, B or Escape goes back to the control centre, or closes it if it wasn't open. Controllers are read from `/dev/input`, so you must be in the `input` group. A small pane under the clock says when a controller connects. With Steam running, turn off Steam's own reaction to the button (Settings → Controller → Guide Button Focuses Steam) or both open | Tapping a controller's Xbox (Guide, PS, Home) button, the control centre's Games tile, or `qs ipc call games toggle` (also `open`, `close`). Holding the button instead shows a small pane under the clock, and after two seconds disconnects that controller (one on Bluetooth) |
 | Top centre | Displays: plugging in a display grows a panel out of the bar that asks how to use it, side by side (drag the displays into place; they snap edge to edge) or mirrored (click the one the others show), with the resolution and scale of the display clicked. Applied through `hyprctl`, and undone after 15 seconds unless kept, so a mode that doesn't work can't leave you stuck. A kept setup is remembered for that set of displays (in `$XDG_STATE_HOME/moqs/displays.json`) and restored next time they're plugged in, with a notification offering to rearrange | Plugging in a display, or `qs ipc call displays open` (also `close`) |
 | Bottom left | Navidrome music player, playing through mpv | Push the pointer into the corner |
 | Bottom right | Matrix client with end-to-end encryption through gomuks | Push the pointer into the corner |
@@ -288,11 +289,13 @@ services.moqs.themeFolder = "/home/you/moqs-themes";
 
 ```
 moqs-themes/
-├── hk-shell/          a theme: a whole fork of moqs…
-│   ├── background.png …and its wallpaper
-│   ├── config/ modules/ assets/
+├── hk-shell/
+│   ├── background.png            a theme's wallpaper
+│   └── theme/                    the files it changes, mirroring moqs's layout
+│       ├── config/Theme.qml
+│       └── modules/…
 └── tiny/
-    └── theme/config/Theme.qml   …or just the files it changes
+    └── theme/config/Theme.qml    the smallest theme
 ```
 
 When the shell starts (through `launch.sh`), the picked theme's files are laid over the
@@ -306,13 +309,20 @@ A `background.png` (or `.jpg`, `.jpeg`, `.webp`) in a theme's folder becomes the
 through [awww](https://codeberg.org/LGFae/awww) while the theme is on. Default has its own,
 `background.jpg` here, or `services.moqs.wallpaper` if set; the shell starts `awww-daemon`
 if it isn't running. The pick is kept in `~/.local/state/moqs/theme`.
-A theme can also set Hyprland's window rounding (`hyprland.rounding` in its
-`config/Config.qml`, -1 for Hyprland's own); yours comes back when it's switched off.
+The smallest theme is one file, `theme/config/Theme.qml`, copied from this repo's and
+changed: the frame's colour, fonts (`title` for titles and names) and colours, the roundest
+corner inside the panels (`maxRadius`), the frame's own corners (`frameRadius`) and Hyprland's
+window rounding (`windowRounding`, -1 for Hyprland's own; yours comes back when the theme is
+switched off). It can carry properties of its own for its other files. Two more files exist
+just to be replaced, so a theme seldom needs moqs's big ones:
 
-The smallest theme is one file, `theme/config/Theme.qml`: the frame's colour, fonts and
-colours, copied from this repo's and changed. Files a theme ships are used as they are, so a
-theme that replaces `config/Config.qml` or modules has to keep up with moqs's versions of
-them; a fork needs the Theme tile in its control centre to switch back from it. The login
+- `config/Surface.qml`, empty in moqs: put in its buttons and tiles, and with `sunken: true`
+  in its lists, fields and cards, for a theme to give them an edge or outline;
+- `modules/FrameDecor.qml`, empty in moqs: drawn over the frame, for a rim or ornaments.
+
+Files a theme ships are used as they are, so a theme that replaces modules has to keep up
+with moqs's versions of them; one that replaces `config/Config.qml`, `modules/Frame.qml` or
+the control centre would miss new features, so it shouldn't. The login
 screen doesn't take themes.
 
 ## Requirements the module doesn't cover

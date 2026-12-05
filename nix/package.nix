@@ -16,6 +16,7 @@ let
       ../assets
       ../config
       ../modules
+      ../scripts
       ../services
     ];
   };
@@ -32,6 +33,8 @@ let
 in
 runCommand "moqs" { passthru = { inherit germanWords; }; } ''
   cp -r ${src} $out
-  chmod u+w $out
+  chmod -R u+w $out
+  # The helpers in scripts/ run with this python3 (see Games.qml), not whatever is on PATH.
+  ln -s ${python3}/bin/python3 $out/scripts/python3
   cp ${germanWords} $out/german-words.txt
 ''

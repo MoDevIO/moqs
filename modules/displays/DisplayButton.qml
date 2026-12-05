@@ -16,6 +16,8 @@ Rectangle {
     opacity: enabled ? 1 : 0.4
     color: primary ? (buttonArea.containsMouse ? Qt.darker(Config.colours.active, 1.1) : Config.colours.active) : buttonArea.containsMouse ? Config.colours.buttonHover : Config.colours.button
 
+    Surface {}
+
     Text {
         id: label
 
