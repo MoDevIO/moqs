@@ -172,11 +172,27 @@ Singleton {
         starting = game;
         startedAt = Date.now();
         if (game.steamId) {
-            Quickshell.execDetached(["steam", `steam://rungameid/${game.steamId}`]);
+            Quickshell.execDetached(["steam", "-silent", `steam://rungameid/${game.steamId}`]);
         } else {
             Launcher.used(game.entry.id);
-            game.entry.execute();
+            run(game.entry);
         }
+    }
+
+    // Starts a desktop entry; a Steam game's shortcut (steam steam://rungameid/N) with
+    // -silent, so Steam starts in the tray rather than showing its window too.
+    function run(entry: var): void {
+        const cmd = Array.from(entry.command);
+        const i = cmd.findIndex(a => /^steam:\/\/rungameid\//.test(a));
+        if (i < 0 || cmd.includes("-silent")) {
+            entry.execute();
+            return;
+        }
+        cmd.splice(i, 0, "-silent");
+        Quickshell.execDetached(entry.workingDirectory ? {
+            command: cmd,
+            workingDirectory: entry.workingDirectory
+        } : cmd);
     }
 
     function holdDown(address: string): void {

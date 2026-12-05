@@ -259,7 +259,7 @@ Item {
         switch (item.kind) {
         case "app":
             Launcher.used(item.app.id);
-            item.app.execute();
+            Games.run(item.app);
             break;
         case "room":
             root.closed();
