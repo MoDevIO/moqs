@@ -118,7 +118,20 @@ Singleton {
         return ["sh", "-c", 'p="$(dirname "$1")/python3"; [ -x "$p" ] || p=python3; exec "$p" "$1"', "sh", Quickshell.shellPath(`scripts/${script}`)];
     }
 
+    // The focused workspace has a full-screen window. Hyprland counts a maximized one too, so
+    // a workspace whose windows are known to be only maximized doesn't count.
+    function fullscreen(): bool {
+        const ws = Hyprland.focusedMonitor?.activeWorkspace;
+        if (!ws?.hasFullscreen)
+            return false;
+        const modes = ws.toplevels.values.map(t => t.lastIpcObject?.fullscreen ?? -1);
+        return !(modes.includes(1) && !modes.includes(2));
+    }
+
     function show(): void {
+        // Not over a window that's full screen, such as a game already playing.
+        if (fullscreen())
+            return;
         screen = Hyprland.focusedMonitor?.name ?? "";
         // It takes the launcher's spot.
         Launcher.open = false;
