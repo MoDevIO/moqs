@@ -49,10 +49,9 @@ let
           }
           // lib.optionalAttrs (cfg.themeFolder != null) { inherit (cfg) themeFolder; }
           // lib.optionalAttrs (cfg.wallpaper != null) { inherit (cfg) wallpaper; }
-          // lib.optionalAttrs (cfg.vocab.server != null) {
-            vocab = {
-              inherit (cfg.vocab) server;
-            }
+          // lib.optionalAttrs (cfg.vocab.server != null || cfg.vocab.tokenFile != null || cfg.vocab.tokenCommand != null) {
+            vocab =
+              lib.optionalAttrs (cfg.vocab.server != null) { inherit (cfg.vocab) server; }
             // lib.optionalAttrs (cfg.vocab.tokenCommand != null) { inherit (cfg.vocab) tokenCommand; }
             // lib.optionalAttrs (cfg.vocab.tokenFile != null) {
               tokenCommand = "cat ${lib.escapeShellArg cfg.vocab.tokenFile}";

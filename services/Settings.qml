@@ -10,7 +10,7 @@ import qs.config
 //     "launcher": { "search": "https://duckduckgo.com/?q=%s" }, "lock": { "pam": "login" },
 //     "updates": { "flake": "/home/me/nixos-config", "host": "laptop" },
 //     "capture": { "ocr": ["eng", "deu"] },
-//     "vocab": { "server": "http://worker-03", "tokenCommand": "cat ~/.config/moqs/vocab-token" },
+//     "vocab": { "tokenCommand": "cat ~/.config/moqs/vocab-token" },
 //     "themeFolder": "~/moqs-themes", "wallpaper": "~/.config/hypr/background.jpg" }
 // dragToOpen: the corner's panel is pulled out of the border, like the dashboard, instead
 // of opening when the pointer reaches the corner.
@@ -21,9 +21,10 @@ import qs.config
 // nixosConfigurations name (this machine's hostname without one); see Updates.
 // capture.ocr: the languages Capture's "Copy text" reads, tesseract's codes; English and
 // German without it.
-// vocab.server: the moqs-vocab server whose words, schedule and sessions the vocabulary
-// trainer uses (see Vocab). vocab.token, or vocab.tokenCommand printing it on its first
-// line: the account's API token there (`moqs-vocab user token NAME shell` on the server).
+// vocab.token, or vocab.tokenCommand printing it on its first line: your account's API token for
+// the vocabulary (made in its web app, vocabulum.lat: Account settings → API tokens; see Vocab).
+// vocab.server: where its API is; the web app's own (defaultVocabServer) without it, once there's
+// a token. An old moqs-vocab server (http://worker-03) works too.
 // themeFolder: the folder whose folders are themes, picked in the control centre (see Themes).
 // wallpaper: the image set with awww while no theme (or a theme without a background) is on;
 // the shell's own background.jpg without it.
@@ -38,7 +39,8 @@ Singleton {
     readonly property string ocrLanguages: Array.from(settings.capture.ocr ?? []).join("+") || "eng+deu"
     readonly property string themeFolder: settings.themeFolder
     readonly property string wallpaper: settings.wallpaper
-    readonly property string vocabServer: settings.vocab.server.trim().replace(/\/+$/, "")
+    readonly property string defaultVocabServer: "https://cvubjksecohlryzrztfg.supabase.co/functions/v1/api"
+    readonly property string vocabServer: (settings.vocab.server.trim() || (vocabToken ? defaultVocabServer : "")).replace(/\/+$/, "")
     readonly property string vocabToken: (settings.vocab.token || (settings.vocab.tokenCommand ? commandToken : "")).trim()
     // What vocab.tokenCommand printed.
     property string commandToken

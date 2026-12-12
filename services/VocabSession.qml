@@ -77,6 +77,9 @@ QtObject {
                 take(r);
                 if (then)
                     then(r);
+                // The counts (new, learning, review) as they are after it.
+                if (method !== "GET")
+                    Vocab.refresh();
             } else if (status === 409) {
                 // Out of step with the server (an answer elsewhere went first): ask again.
                 start();

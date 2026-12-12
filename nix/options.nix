@@ -176,10 +176,12 @@ in
   vocab.server = mkOption {
     type = types.nullOr types.str;
     default = null;
-    example = "http://worker-03";
+    example = "https://cvubjksecohlryzrztfg.supabase.co/functions/v1/api";
     description = ''
-      The moqs-vocab server the vocabulary trainer uses: words, schedule, settings, stats and
-      sessions all live there (with its web app). `null`: no vocabulary trainer words.
+      Where the vocabulary trainer's API is: words, schedule, settings, stats and sessions all
+      live there (with its web app, vocabulum.lat). `null`: the web app's own API, once a token is
+      set (`vocab.tokenFile` or `vocab.tokenCommand`); without one, no vocabulary trainer words.
+      An old moqs-vocab server (`http://worker-03`) works too.
     '';
   };
 
@@ -188,8 +190,8 @@ in
     default = null;
     example = "/run/secrets/moqs-vocab-token";
     description = ''
-      File containing the API token of your account on the vocabulary server
-      (`moqs-vocab user token NAME shell` there). Read at runtime, so it stays out of the Nix store.
+      File containing your account's API token for the vocabulary (`lv_…`, made in its web app:
+      Account settings → API tokens). Read at runtime, so it stays out of the Nix store.
     '';
   };
 
@@ -197,7 +199,7 @@ in
     type = types.nullOr types.str;
     default = null;
     example = "pass show moqs-vocab";
-    description = "Command printing the vocabulary server's API token on its first line. Alternative to `vocab.tokenFile`.";
+    description = "Command printing the vocabulary's API token on its first line. Alternative to `vocab.tokenFile`.";
   };
 
   ai = {

@@ -6,15 +6,16 @@ import Quickshell.Io
 import qs.config
 
 // Vocabulary learnt by spaced repetition, in the launcher's ";" pane and, if set, as a step
-// after the password on the lock screen and before Steam games. It all lives on a moqs-vocab
-// server (settings.json vocab.server, the Nix option services.moqs.vocab.server, e.g.
-// "http://worker-03"), which also has a web app for it: words, schedule (Anki's, with
-// FSRS-6), settings, stats and the answer log are kept there, sessions run there
-// (VocabSession), and this follows its API and events, so practising in the web app shows
-// here at once. Without a server set there are no words. The server has accounts: this
-// logs in with an API token of one (settings.json vocab.token or vocab.tokenCommand, the Nix
-// options services.moqs.vocab.tokenFile or tokenCommand; made on the server with
-// `moqs-vocab user token NAME shell`), and works on that account's progress.
+// after the password on the lock screen and before Steam games. It all lives with the
+// vocabulary web app (vocabulum.lat) and is reached through its API (Settings.vocabServer: its
+// own without settings.json vocab.server or the Nix option services.moqs.vocab.server; an old
+// moqs-vocab server, "http://worker-03", works too): words, schedule (Anki's, with FSRS-6),
+// settings, stats and the answer log are kept there, sessions run there (VocabSession). This
+// asks for the state a minute apart and after every answer, so practising in the web app
+// shows here within a minute. It logs in with your account's API token (settings.json
+// vocab.token or vocab.tokenCommand, the Nix options services.moqs.vocab.tokenFile or
+// tokenCommand; made in the web app: Account settings → API tokens), and works on that
+// account's progress. Without a token there are no words.
 //
 // Words are lines "word = translation" in the server's vocab.txt; "," "/" or ";" separates
 // answers that each count, a part in brackets may be left out, after " # " comes a note
@@ -234,7 +235,7 @@ Singleton {
             if (xhr.status === 0)
                 root.serverError = `Can't reach ${url}`;
             else if (xhr.status === 401)
-                root.serverError = root.token ? `${url} doesn't take the token (vocab.token): ${r?.error ?? "401"}` : `${url} wants an account: set an API token (services.moqs.vocab.tokenFile; moqs-vocab user token NAME shell on the server)`;
+                root.serverError = root.token ? `${url} doesn't take the token (vocab.token): ${r?.error ?? "401"}` : `${url} wants an account: set an API token (services.moqs.vocab.tokenFile; made in the web app: Account settings → API tokens)`;
             else if (xhr.status >= 500)
                 root.serverError = r?.error ?? `${url} answered ${xhr.status}`;
             else
@@ -284,12 +285,17 @@ Singleton {
         version++;
     }
 
+    // The state again soon (after an answer: the counts in the pane's corner).
+    function refresh(): void {
+        if (server !== "")
+            fetchState.restart();
+    }
+
     // Another server or account (or none): nothing of the last one stays.
     onTokenChanged: reset()
     onServerChanged: reset()
 
     function reset(): void {
-        events.running = false;
         serverState = null;
         serverStats = null;
         serverError = "";
@@ -317,7 +323,8 @@ Singleton {
         }
     }
 
-    // The state, at start and again when the events stop (the server restarted, say).
+    // The state: at start, after every answer (refresh) and a minute apart (poll), since the API
+    // has no event stream to follow.
     Timer {
         id: fetchState
 
@@ -325,12 +332,19 @@ Singleton {
         onTriggered: root.api("GET", "/api/state", null, (status, r) => {
             if (status === 200)
                 root.takeState(r);
-            // Not logged in: the events wouldn't come either; try again in a while.
+            // Not logged in: try again in a while.
             if (status === 401)
                 reconnect.start();
-            else if (!events.running && root.server !== "")
-                events.running = true;
         })
+    }
+
+    Timer {
+        id: poll
+
+        running: root.server !== "" && !root.unauthorized
+        repeat: true
+        interval: 60000
+        onTriggered: fetchState.restart()
     }
 
     Timer {
@@ -347,30 +361,6 @@ Singleton {
                     root.serverStats = r;
             });
         }
-    }
-
-    // The server's events: "state" whenever anything changes there, here or in the web app.
-    Process {
-        id: events
-
-        property string event
-
-        command: ["curl", "-sSNf", "--connect-timeout", "10", "--keepalive-time", "30", ...root.curlAuth, `${root.server}/api/events`]
-        environment: ({ MOQS_VOCAB_TOKEN: root.token })
-        stdout: SplitParser {
-            onRead: line => {
-                if (line.startsWith("event:"))
-                    events.event = line.slice(6).trim();
-                else if (line.startsWith("data:") && events.event === "state") {
-                    try {
-                        root.takeState(JSON.parse(line.slice(5)));
-                        root.serverError = "";
-                    } catch (e) {}
-                }
-            }
-        }
-        onExited: if (root.server !== "")
-            reconnect.restart()
     }
 
     Timer {
