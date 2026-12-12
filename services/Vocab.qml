@@ -238,6 +238,9 @@ Singleton {
                 root.serverError = root.token ? `${url} doesn't take the token (vocab.token): ${r?.error ?? "401"}` : `${url} wants an account: set an API token (services.moqs.vocab.tokenFile; made in the web app: Account settings → API tokens)`;
             else if (xhr.status >= 500)
                 root.serverError = r?.error ?? `${url} answered ${xhr.status}`;
+            // A web page rather than the API's JSON (vocab.server the web app's page, say).
+            else if (xhr.status === 200 && r === null && xhr.responseText.trim())
+                root.serverError = `${url} doesn't answer as the vocabulary API does (a web page?): leave vocab.server out for the web app's own`;
             else
                 root.serverError = "";
             if (done)
