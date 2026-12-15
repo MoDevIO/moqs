@@ -5,13 +5,11 @@ import Quickshell
 import Quickshell.Hyprland
 import Quickshell.Io
 
-// Display arrangement. Plugging in a display opens a panel out of the bar, on the focused
-// screen, to arrange the displays side by side or mirror one onto the others, and to set
-// each one's resolution and scale; changes go through `hyprctl eval 'hl.monitor{…}'`
-// and revert by themselves unless kept within 15 seconds. A kept setup is
-// remembered for that set of displays (by their descriptions, as names like DP-1 change
-// between ports) in $XDG_STATE_HOME/moqs/displays.json and restored when it's plugged in
-// again. Also opened over IPC:
+// Display arrangement: a panel out of the bar, on the focused screen, to arrange the
+// displays side by side or mirror one onto the others, and to set each one's resolution
+// and scale; changes go through `hyprctl eval 'hl.monitor{…}'` and revert by themselves
+// unless kept within 15 seconds. It does not react to displays being plugged in or out:
+// monitors are left to Hyprland's own config. Opened only over IPC:
 //   qs ipc call displays open   (also close)
 Singleton {
     id: root
@@ -297,38 +295,6 @@ Singleton {
         refresh(null);
     }
 
-    // A display came or went: restore the setup remembered for the displays now connected,
-    // or ask how to arrange them.
-    function plugged(name: string): void {
-        refresh(() => {
-            if (monitors.length < 2) {
-                if (open && countdown === 0)
-                    open = false;
-                return;
-            }
-            const remembered = saved[setupKey(monitors)];
-            const added = byName(name);
-            if (!remembered) {
-                show(added ? `${added.description || added.name} connected` : "");
-                return;
-            }
-            const l = {};
-            const picked = {};
-            for (const m of monitors) {
-                const p = remembered.positions[m.description || m.name];
-                l[m.name] = p ? { x: p.x, y: p.y } : { x: m.x, y: m.y };
-                // Only resolutions the display still offers.
-                if (p?.mode && m.modes.includes(p.mode))
-                    picked[m.name] = { mode: p.mode, scale: p.scale ?? m.scale };
-                else if (p?.scale)
-                    picked[m.name] = { scale: p.scale };
-            }
-            const source = monitors.find(m => (m.description || m.name) === remembered.source);
-            run(arrangement(remembered.mode, l, source?.name ?? "", picked));
-            restored.createObject(root, { command: ["notify-send", "-a", "Displays", "-i", "video-display", "-A", "arrange=Arrange", "Display setup restored", remembered.mode === "mirror" ? "Mirroring" : "Side by side, as you arranged them"] });
-        });
-    }
-
     // "2560x1440@143.97Hz" as "2560x1440@143.97", without repeats, largest and fastest first.
     function sortModes(list: var): var {
         const out = [...new Set(list.map(x => String(x).replace(/Hz$/i, "")))];
@@ -337,19 +303,6 @@ Singleton {
             const q = parseMode(b);
             return q.w * q.h - p.w * p.h || q.r - p.r;
         });
-    }
-
-    Component {
-        id: restored
-
-        Process {
-            running: true
-            stdout: StdioCollector {
-                onStreamFinished: if (text.trim() === "arrange")
-                    root.show("")
-            }
-            onExited: destroy()
-        }
     }
 
     Timer {
@@ -363,29 +316,6 @@ Singleton {
         }
     }
 
-    // A moment for a new display to come up before it's read.
-    Timer {
-        id: settle
-
-        property string name
-
-        interval: 800
-        onTriggered: root.plugged(name)
-    }
-
-    Connections {
-        target: Hyprland
-
-        function onRawEvent(event: HyprlandEvent): void {
-            if (event.name === "monitoraddedv2") {
-                settle.name = event.data.split(",")[1] ?? "";
-                settle.restart();
-            } else if (event.name === "monitorremovedv2" || event.name === "monitorremoved") {
-                settle.name = "";
-                settle.restart();
-            }
-        }
-    }
 
     Process {
         id: reader
