@@ -6,17 +6,19 @@ import Quickshell.Io
 import qs.config
 
 // Timetable, homework and exams from the class dashboard (klas.tilt.mn, the school-dash web
-// app), plus homework and exams kept locally in a text file. Settings come from school.json
-// next to shell.qml:
-//   { "tokenCommand": "cat /run/secrets/klas-token", "homeworkFile": "/path/to/homework.txt" }
+// app). Settings come from school.json next to shell.qml:
+//   { "tokenCommand": "cat /run/secrets/klas-token" }
 // The token (kl_…) is made on the site: Settings → API tokens. "token" works instead of
-// "tokenCommand". Optional: "url" (https://klas.tilt.mn without it), "homeworkFile",
+// "tokenCommand". Optional: "url" (https://klas.tilt.mn without it),
 // "cancelledRooms": ["Eva"] to show lessons in those rooms as cancelled, and
 // "subjects": [{ "name": "Eng", "subject": "Englisch" }], short names to type for new homework
 // (the class's own short names, "E" say, work without). Its API is described at
 // GET <url>/api/v1.
 //
-// The class's homework is ticked off on the site, for you alone, so the web app shows it too.
+// Everything lives on the site: homework is ticked off there (for you alone), entries typed
+// here are made there (only for you, unless the text starts with "!"), and any entry can be
+// renamed (a new revision, as "suggest an edit" on the site) and your own deleted. Only how
+// far your learning for an exam is stays here, in $XDG_STATE_HOME/moqs/exam-progress.json.
 //
 // The upcoming days' lessons as last seen are kept in $XDG_STATE_HOME/moqs/school-seen.json,
 // so changes (cancelled, added, moved, new room or teacher) are notified even when they were
@@ -49,24 +51,25 @@ Singleton {
     // Dates whose lessons have been fetched (date: true), so browsing knows what to load.
     property var loaded: ({})
     property bool loadingWeek
-    // The class's homework due today or later (or without a date): [{ id, subject, text, due,
-    // completed }], subject as its short name; completed is your tick on the site.
+    // Homework due today or later (or without a date): [{ id, subject, text, due, done, mine,
+    // shared }], subject as its short name; done is your tick on the site, mine whether you
+    // made it (so may delete it), shared whether the class sees it.
     property var remoteHomework: []
     // Short subject name to long name, from /api/v1/me and the timetable.
     property var subjectNames: ({})
 
-    // Local homework from the text file: [{ text, subject, due, done }].
-    property var localHomework: []
-
-    // The class's exams and class tests from today on: [{ key, subject, name, text, date }],
-    // subject as its short name, key the entry's id.
+    // Exams from today on: [{ id, subject, text, date, mine, shared }], subject as its short
+    // name.
     property var remoteExams: []
     // Whether remoteExams has been fetched, so progress of exams no longer listed can go.
     property bool examsLoaded
-    // Own exams from the text file: [{ text, subject, date, progress }], and how far along the
-    // learning for the class's exams is, by key. Progress is 0..100.
-    property var localExams: []
+    // How far the learning for each exam is, by id, 0..100.
     property var examProgress: ({})
+    readonly property string progressPath: `${Quickshell.env("XDG_STATE_HOME") || `${Quickshell.env("HOME")}/.local/state`}/moqs/exam-progress.json`
+    // An entry typed here is being sent.
+    property bool adding
+    // Why klas turned down a change (a new entry, a rename, a tick), for a while, or "".
+    property string refusal
 
     // The lessons last seen of the days from today on: { date: [{ start, end, subject, ... }] }.
     property var seen: ({})
@@ -75,11 +78,8 @@ Singleton {
     property var seenPending: []
     readonly property string seenPath: `${Quickshell.env("XDG_STATE_HOME") || `${Quickshell.env("HOME")}/.local/state`}/moqs/school-seen.json`
 
-    // Own and the class's exams from today on, soonest first.
-    readonly property var exams: [
-        ...localExams.map((e, i) => ({ local: true, index: i, subject: e.subject, text: e.text, date: e.date, progress: e.progress })),
-        ...remoteExams.map(e => ({ local: false, key: e.key, subject: longName(e.subject), text: [e.name, e.text].filter(x => x).join(" · "), date: e.date, progress: examProgress[e.key] ?? 0 }))
-    ].filter(e => e.date >= today).sort((a, b) => a.date - b.date)
+    // Exams from today on, soonest first.
+    readonly property var exams: remoteExams.map(e => ({ id: e.id, subject: longName(e.subject), text: e.text, note: e.note, date: e.date, mine: e.mine, shared: e.shared, progress: examProgress[e.id] ?? 0 })).filter(e => e.date >= today).sort((a, b) => a.date - b.date)
 
     // Today's date and time, updated every minute.
     property date now: new Date()
@@ -115,11 +115,8 @@ Singleton {
     // Rooms whose lessons count as cancelled, lower case.
     readonly property var cancelledRooms: Array.from(settings.cancelledRooms ?? []).map(r => String(r).toLowerCase())
 
-    // Own and the class's homework together: open before done, then by due date (none last).
-    readonly property var homework: [
-        ...localHomework.map((h, i) => ({ local: true, index: i, text: h.text, subject: h.subject, due: h.due, done: h.done, locked: false })),
-        ...remoteHomework.map(h => ({ local: false, id: h.id, text: h.text, subject: longName(h.subject), due: h.due, done: h.completed, locked: false }))
-    ].sort((a, b) => a.done - b.done || (a.due || 99999999) - (b.due || 99999999))
+    // Homework: open before done, then by due date (none last).
+    readonly property var homework: remoteHomework.map(h => Object.assign({}, h, { subject: longName(h.subject) })).sort((a, b) => a.done - b.done || (a.due || 99999999) - (b.due || 99999999))
 
     // Short names to type for new homework, with the subjects' full names: those of
     // "subjects" in school.json first, then the class's own short names.
@@ -127,14 +124,6 @@ Singleton {
         ...Array.from(settings.subjects ?? []).map(x => ({ name: String(x.name ?? ""), full: String(x.subject ?? x.untis ?? x.name ?? "") })),
         ...Object.keys(subjectNames).map(k => ({ name: k, full: subjectNames[k] }))
     ].filter(x => x.name || x.full)
-
-    readonly property string homeworkPath: {
-        const set = settings.homeworkFile.replace(/^~(?=\/)/, Quickshell.env("HOME"));
-        if (set)
-            return set;
-        const state = Quickshell.env("XDG_STATE_HOME") || `${Quickshell.env("HOME")}/.local/state`;
-        return `${state}/moqs/homework.txt`;
-    }
 
     // Open homework due in a lesson: due that day, for the lesson's subject.
     function homeworkFor(lesson: var): var {
@@ -195,8 +184,13 @@ Singleton {
     // Reads a new homework entry: a subject (a short name from "subjects" or its full name)
     // and a due date are picked out of the text and removed from it. Without a date, the
     // subject's next lesson sets it. Starting with "exam:" (or "test:", "klausur:") makes it an
-    // exam. Returns { exam, subject, due, guessed, text }.
+    // exam; starting with "!" shares it with the class. Returns { exam, shared, subject, due,
+    // guessed, text }.
     function parseEntry(input: string): var {
+        const bang = input.match(/^\s*!/);
+        const shared = !!bang;
+        if (bang)
+            input = input.slice(bang[0].length);
         const prefix = input.match(/^\s*(?:exam|test|klausur|klassenarbeit|kursarbeit)\s*:/i);
         const exam = !!prefix;
         if (prefix)
@@ -266,7 +260,7 @@ Singleton {
                 guessed = true;
             }
         }
-        return { exam, subject, due, guessed, text: text.replace(/\s+/g, " ").replace(/^[\s,;:\-–]+|[\s,;:\-–]+$/g, "") };
+        return { exam, shared, subject, due, guessed, text: text.replace(/\s+/g, " ").replace(/^[\s,;:\-–]+|[\s,;:\-–]+$/g, "") };
     }
 
     function isoDate(n: int): string {
@@ -385,25 +379,34 @@ Singleton {
                 finish();
                 return;
             }
-            const day = d => d ? Number(String(d).replace(/-/g, "")) : 0;
-            remoteHomework = items.filter(i => i.kind === "homework").map(i => ({
-                id: String(i.id),
-                subject: i.subject ?? "",
-                text: (i.title ?? "").trim(),
-                due: day(i.day),
-                completed: !!i.done
-            })).sort((a, b) => (a.due || 99999999) - (b.due || 99999999));
-            remoteExams = items.filter(i => (i.kind === "exam" || i.kind === "classwork") && i.day).map(i => ({
-                key: String(i.id),
-                subject: i.subject ?? "",
-                name: (i.title ?? "").trim(),
-                // Its first line: the rest is more than the list has room for.
-                text: (i.body ?? "").trim().split("\n")[0].trim(),
-                date: day(i.day)
-            })).sort((a, b) => a.date - b.date);
+            remoteHomework = items.filter(i => i.kind === "homework").map(homeworkOf);
+            remoteExams = items.filter(i => i.kind === "exam" && i.day).map(examOf);
             examsLoaded = true;
             finish();
         }, finish);
+    }
+
+    function dayOf(d: var): int {
+        return d ? Number(String(d).replace(/-/g, "")) : 0;
+    }
+
+    // The API's entries, as homework and exams keep them.
+    function homeworkOf(i: var): var {
+        return { id: String(i.id), subject: i.subject ?? "", text: (i.title ?? "").trim(), due: dayOf(i.day), done: !!i.done, mine: !!i.mine, shared: !i.private };
+    }
+
+    function examOf(i: var): var {
+        // The text's first line: the rest is more than the list has room for.
+        return { id: String(i.id), subject: i.subject ?? "", text: (i.title ?? "").trim(), note: (i.body ?? "").trim().split("\n")[0].trim(), date: dayOf(i.day), mine: !!i.mine, shared: !i.private };
+    }
+
+    // Puts an entry the API sent back in place of the one with its id (or adds it).
+    function takeItem(i: var): void {
+        const id = String(i.id);
+        if (i.kind === "homework")
+            remoteHomework = [...remoteHomework.filter(h => h.id !== id), homeworkOf(i)];
+        else if (i.kind === "exam" && i.day)
+            remoteExams = [...remoteExams.filter(e => e.id !== id), examOf(i)];
     }
 
     // Lessons with the same details, one right after the other (up to a break of
@@ -524,9 +527,9 @@ Singleton {
         seenPending = [];
     }
 
-    // Calls klas's API (/api/v1 + path): done(the JSON reply) on success, else error is set
-    // and failed() called.
-    function api(method: string, path: string, done: var, failed: var): void {
+    // Calls klas's API (/api/v1 + path), with body as JSON if given: done(the JSON reply) on
+    // success, else error is set and failed() called.
+    function api(method: string, path: string, done: var, failed: var, body: var): void {
         const base = url;
         const xhr = new XMLHttpRequest();
         xhr.onreadystatechange = () => {
@@ -536,136 +539,106 @@ Singleton {
             try {
                 res = JSON.parse(xhr.responseText);
             } catch (e) {}
+            const reading = method === "GET";
             if (xhr.status >= 200 && xhr.status < 300 && res !== null) {
-                error = "";
+                if (reading)
+                    error = "";
                 done(res);
                 return;
             }
+            let why;
             if (xhr.status === 0)
-                error = `Can't reach ${base}`;
+                why = `Can't reach ${base}`;
             else if (xhr.status === 401)
-                error = `klas doesn't take the token: ${res?.error ?? "401"}`;
+                why = `klas doesn't take the token: ${res?.error ?? "401"}`;
             else if (res?.error)
-                error = res.error;
+                why = res.error;
             // A web page rather than the API's JSON ("url" not the web app's address, say).
             else if (res === null && xhr.responseText.trim())
-                error = `${base} answers with a web page, not klas's API`;
+                why = `${base} answers with a web page, not klas's API`;
             else
-                error = `klas answered ${xhr.status}`;
+                why = `klas answered ${xhr.status}`;
+            // A change turned down is said for a while, by the homework; reading fails show
+            // in place of the timetable.
+            if (reading) {
+                error = why;
+            } else {
+                refusal = why;
+                refusalTimer.restart();
+            }
             failed?.();
         };
         xhr.open(method, `${base}/api/v1${path}`);
         xhr.timeout = 20000;
         xhr.setRequestHeader("Authorization", `Bearer ${token}`);
-        xhr.send();
+        if (body !== undefined && body !== null)
+            xhr.setRequestHeader("Content-Type", "application/json");
+        xhr.send(body !== undefined && body !== null ? JSON.stringify(body) : "");
     }
 
-    // Local homework file. One entry per line, "[ ]" to do and "[x]" done:
-    //   [ ] 2026-11-21 | Englisch | S. 42 Nr. 3
-    // Date and subject may be empty ("[ ] - | | text"), or left out for plain "[ ] text".
-    // Exams have the learning progress in the brackets, own ones the same fields as homework,
-    // the class's their id (anything after it is a reminder):
-    //   [exam 40%] 2026-12-03 | Mathematik | Kurvendiskussion
-    //   [exam 60%] klas:<id>
-    // Lines left from WebUntis ("untis:<id>") are dropped.
-    function parseHomework(text: string): void {
-        const local = [];
-        const exams = [];
-        const progress = {};
-        for (const line of text.split("\n")) {
-            const x = line.match(/^\s*\[exam(?:\s+(\d+)%?)?\]\s?(.*)$/i);
-            if (x) {
-                const p = Math.max(0, Math.min(100, Number(x[1] ?? 0)));
-                const remote = x[2].match(/^klas:(\S+)/);
-                const parts = x[2].match(/^\s*(\d{4}-\d{2}-\d{2})\s*\|\s*(.*?)\s*\|\s*(.*)$/);
-                if (remote)
-                    progress[remote[1]] = p;
-                else if (parts && !/^untis:/.test(x[2]))
-                    exams.push({ date: Number(parts[1].replace(/-/g, "")), subject: parts[2], text: parts[3].trim(), progress: p });
-                continue;
-            }
-            const m = line.match(/^\s*\[([ xX])\]\s?(.*)$/);
-            if (!m)
-                continue;
-            const done = m[1] !== " ";
-            if (m[2].trim() && !/^untis:/.test(m[2])) {
-                const parts = m[2].match(/^\s*(\d{4}-\d{2}-\d{2}|-)?\s*\|\s*(.*?)\s*\|\s*(.*)$/);
-                const due = parts?.[1] && parts[1] !== "-" ? Number(parts[1].replace(/-/g, "")) : 0;
-                local.push(parts ? { text: parts[3].trim(), subject: parts[2], due, done } : { text: m[2].trim(), subject: "", due: 0, done });
-            }
-        }
-        localHomework = local;
-        localExams = exams;
-        examProgress = progress;
+    function saveProgress(): void {
+        const keep = {};
+        // Exams that have passed (or were deleted) drop out once klas no longer lists them.
+        for (const id of Object.keys(examProgress))
+            if (!examsLoaded || remoteExams.some(e => e.id === id))
+                keep[id] = examProgress[id];
+        progressFile.setText(JSON.stringify(keep) + "\n");
     }
 
-    function saveHomework(): void {
-        const lines = ["# moqs homework. One per line, \"[ ]\" to do and \"[x]\" done: \"[ ] 2026-11-21 | Englisch | S. 42 Nr. 3\".", "# Exams with how far the learning is: \"[exam 40%] 2026-12-03 | Mathematik | Kurvendiskussion\", \"[exam 40%] klas:<id>\" for the class's.", ...localHomework.map(h => `[${h.done ? "x" : " "}] ${h.due ? isoDate(h.due) : "-"} | ${h.subject.replace(/\|/g, "/")} | ${h.text}`)];
-        for (const e of localExams)
-            lines.push(`[exam ${e.progress}%] ${isoDate(e.date)} | ${e.subject.replace(/\|/g, "/")} | ${e.text}`);
-        for (const key of Object.keys(examProgress)) {
-            const e = remoteExams.find(r => r.key === key);
-            // Exams that have passed (or were deleted) drop out once klas no longer lists them.
-            if (e || !examsLoaded)
-                lines.push(`[exam ${examProgress[key]}%] klas:${key}${e ? `  ${[longName(e.subject), e.name].filter(x => x).join(": ")}` : ""}`);
-        }
-        homeworkFile.setText(lines.join("\n") + "\n");
-    }
-
-    // Adds an entry from typed text; false (and nothing added) without a subject or date.
-    function addHomework(input: string): bool {
+    // Adds an entry from typed text on klas: false (and nothing sent) without a subject, a date
+    // or a task; done() once klas has it.
+    function addHomework(input: string, done: var): bool {
         const e = parseEntry(input);
-        if (!e.subject || !e.due)
+        if (!e.subject || !e.due || !e.text || adding || !configured)
             return false;
-        if (e.exam) {
-            localExams = [...localExams, { text: e.text, subject: e.subject, date: e.due, progress: 0 }];
-            saveHomework();
-            return true;
-        }
-        localHomework = [{ text: e.text, subject: e.subject, due: e.due, done: false }, ...localHomework];
-        saveHomework();
+        // klas files entries under the class's short subject names.
+        const full = e.subject.toLowerCase();
+        const subject = Object.keys(subjectNames).find(k => k.toLowerCase() === full || String(subjectNames[k]).toLowerCase() === full) ?? e.subject;
+        adding = true;
+        api("POST", "/items", item => {
+            adding = false;
+            takeItem(item);
+            done?.();
+        }, () => adding = false, { kind: e.exam ? "exam" : "homework", title: e.text, subject, day: isoDate(e.due), private: !e.shared });
         return true;
     }
 
-    function removeHomework(index: int): void {
-        localHomework = localHomework.filter((_, i) => i !== index);
-        saveHomework();
+    // Renames an entry of homework or exams: a new revision on klas, seen by whoever sees it.
+    function rename(entry: var, title: string): void {
+        title = title.replace(/\s+/g, " ").trim();
+        if (!title || title === entry.text)
+            return;
+        api("PATCH", `/items/${encodeURIComponent(entry.id)}`, item => takeItem(item), null, { title });
     }
 
-    function removeExam(index: int): void {
-        localExams = localExams.filter((_, i) => i !== index);
-        saveHomework();
+    // Deletes an entry you made.
+    function remove(entry: var): void {
+        if (!entry.mine)
+            return;
+        api("DELETE", `/items/${encodeURIComponent(entry.id)}`, () => {
+            remoteHomework = remoteHomework.filter(h => h.id !== entry.id);
+            remoteExams = remoteExams.filter(e => e.id !== entry.id);
+        });
     }
 
     // Sets how far the learning for an exam (an entry of exams) is, 0..100.
     function setExamProgress(exam: var, value: int): void {
-        value = Math.max(0, Math.min(100, Math.round(value)));
-        if (exam.local) {
-            localExams = localExams.map((e, i) => i === exam.index ? Object.assign({}, e, { progress: value }) : e);
-        } else {
-            const p = Object.assign({}, examProgress);
-            p[exam.key] = value;
-            examProgress = p;
-        }
-        saveHomework();
+        const p = Object.assign({}, examProgress);
+        p[exam.id] = Math.max(0, Math.min(100, Math.round(value)));
+        examProgress = p;
+        saveProgress();
     }
 
+    // Ticks homework off on the site, for you alone: shown at once, undone if klas refuses.
     function toggle(entry: var): void {
-        if (entry.local) {
-            localHomework = localHomework.map((h, i) => i === entry.index ? Object.assign({}, h, { done: !h.done }) : h);
-            saveHomework();
-        } else {
-            // Ticked on the site, for you alone: shown at once, undone if klas refuses.
-            const set = done => remoteHomework = remoteHomework.map(h => h.id === entry.id ? Object.assign({}, h, { completed: done }) : h);
-            const done = !entry.done;
-            set(done);
-            api(done ? "PUT" : "DELETE", `/items/${encodeURIComponent(entry.id)}/done`, () => {}, () => set(!done));
-        }
+        const set = done => remoteHomework = remoteHomework.map(h => h.id === entry.id ? Object.assign({}, h, { done }) : h);
+        const done = !entry.done;
+        set(done);
+        api(done ? "PUT" : "DELETE", `/items/${encodeURIComponent(entry.id)}/done`, () => {}, () => set(!done));
     }
 
     onTokenChanged: if (token) refresh()
     Component.onCompleted: Quickshell.execDetached(["mkdir", "-p", seenPath.replace(/\/[^\/]*$/, "")])
-    onHomeworkPathChanged: Quickshell.execDetached(["mkdir", "-p", homeworkPath.replace(/\/[^\/]*$/, "")])
 
     Timer {
         running: true
@@ -682,14 +655,23 @@ Singleton {
         }
     }
 
-    FileView {
-        id: homeworkFile
+    Timer {
+        id: refusalTimer
 
-        path: root.homeworkPath
-        watchChanges: true
+        interval: 8000
+        onTriggered: root.refusal = ""
+    }
+
+    FileView {
+        id: progressFile
+
+        path: root.progressPath
         printErrors: false
-        onFileChanged: reload()
-        onLoaded: root.parseHomework(text())
+        onLoaded: {
+            try {
+                root.examProgress = JSON.parse(text()) ?? {};
+            } catch (e) {}
+        }
     }
 
     FileView {
@@ -718,7 +700,6 @@ Singleton {
             property string url
             property string token
             property string tokenCommand
-            property string homeworkFile
             property var cancelledRooms: []
             property var subjects: []
 

@@ -314,17 +314,6 @@ in
         class's own short names (`E`, `M`, …) work without.
       '';
     };
-
-    homeworkFile = mkOption {
-      type = types.nullOr types.str;
-      default = null;
-      example = "/home/alice/Documents/homework.txt";
-      description = ''
-        Text file holding your own homework and exams, and how far your learning for exams is.
-        Created when first needed. `null` uses `$XDG_STATE_HOME/moqs/homework.txt`. The class's
-        homework is ticked off on the site.
-      '';
-    };
   };
 
   weather = {

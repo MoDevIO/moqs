@@ -4,11 +4,12 @@ import qs.config
 import qs.services
 import qs.modules
 
-// Homework, your own and the class's (from klas.tilt.mn), by due date and coloured by how soon
-// it's due. Everything can be ticked off: the class's homework there, for you alone; own
-// entries live in a local text file. New entries need a subject and a date, both picked out of
-// the typed text (see School.parseEntry). Below, a smaller list of exams, the class's and your
-// own ("exam: …" in the same field), each with a slider for how far the learning is.
+// Homework from the class dashboard (klas.tilt.mn), by due date and coloured by how soon it's
+// due; ticking it off ticks it there, for you alone. New entries are made there too, only for
+// you unless the text starts with "!"; they need a subject, a date and a task, picked out of
+// the typed text (see School.parseEntry). The pencil renames an entry (a new revision there),
+// × deletes one you made. Below, a smaller list of exams ("exam: …" in the same field), each
+// with a slider for how far the learning is.
 Card {
     id: root
 
@@ -72,16 +73,13 @@ Card {
                 font.pointSize: Config.font.small
                 clip: true
 
-                onAccepted: {
-                    if (School.addHomework(text))
-                        text = "";
-                }
+                onAccepted: School.addHomework(text, () => text = "")
                 Keys.onEscapePressed: text = ""
 
                 Text {
                     anchors.verticalCenter: parent.verticalCenter
                     visible: !input.text
-                    text: "Eng S. 42 bis 21.11. · exam: M 3.12."
+                    text: School.adding ? "Adding…" : "Eng S. 42 bis 21.11. · exam: M 3.12. · ! for the class"
                     color: Config.colours.muted
                     font: input.font
                 }
@@ -127,6 +125,27 @@ Card {
                     }
                 }
 
+                // Who will see it.
+                Rectangle {
+                    implicitWidth: whoLabel.implicitWidth + 12
+                    implicitHeight: whoLabel.implicitHeight + 2
+                    radius: Config.radius(height / 2)
+                    color: preview.entry.shared ? Config.colours.orange : Config.colours.button
+
+                    Surface {}
+
+                    Text {
+                        id: whoLabel
+
+                        anchors.centerIn: parent
+                        text: preview.entry.shared ? "Class" : "Only you"
+                        color: preview.entry.shared ? Config.colours.activeText : Config.colours.subtext
+                        font.family: Config.font.title
+                        font.pointSize: Config.font.small - 1
+                        font.bold: true
+                    }
+                }
+
                 Text {
                     text: preview.entry.subject || (preview.names ? `Subject? (${preview.names}…)` : "Subject? Set \"subjects\"")
                     color: preview.entry.subject ? Config.colours.text : Config.colours.red
@@ -147,15 +166,27 @@ Card {
 
             Text {
                 Layout.fillWidth: true
-                visible: text !== ""
-                text: preview.entry.text
+                text: preview.entry.text || "Task?"
                 wrapMode: Text.Wrap
                 maximumLineCount: 2
                 elide: Text.ElideRight
-                color: Config.colours.subtext
+                color: preview.entry.text ? Config.colours.subtext : Config.colours.red
                 font.family: Config.font.family
                 font.pointSize: Config.font.small
             }
+        }
+
+        // A change klas turned down.
+        Text {
+            Layout.fillWidth: true
+            Layout.leftMargin: 12
+            Layout.rightMargin: 12
+            visible: School.refusal !== ""
+            text: School.refusal
+            wrapMode: Text.Wrap
+            color: Config.colours.red
+            font.family: Config.font.family
+            font.pointSize: Config.font.small
         }
 
         Item {
@@ -191,6 +222,8 @@ Card {
                     id: entry
 
                     required property var modelData
+                    // The text is being renamed.
+                    property bool editing
 
                     width: list.width
                     implicitHeight: row.implicitHeight + 12
@@ -217,8 +250,9 @@ Card {
                         id: area
 
                         anchors.fill: parent
+                        enabled: !entry.editing
                         hoverEnabled: true
-                        cursorShape: entry.modelData.locked ? Qt.ArrowCursor : Qt.PointingHandCursor
+                        cursorShape: Qt.PointingHandCursor
                         onClicked: School.toggle(entry.modelData)
                     }
 
@@ -272,6 +306,15 @@ Card {
                                     font.bold: true
                                 }
 
+                                // Only you see it.
+                                Text {
+                                    visible: !entry.modelData.shared
+                                    text: "\u{F033E}"
+                                    color: Config.colours.muted
+                                    font.family: Config.font.family
+                                    font.pointSize: Config.font.small - 1
+                                }
+
                                 Text {
                                     visible: entry.modelData.due !== 0
                                     text: School.dayName(entry.modelData.due)
@@ -283,6 +326,7 @@ Card {
 
                             Text {
                                 Layout.fillWidth: true
+                                visible: !entry.editing
                                 text: entry.modelData.text
                                 wrapMode: Text.Wrap
                                 maximumLineCount: 4
@@ -292,26 +336,32 @@ Card {
                                 font.pointSize: Config.font.small
                                 font.strikeout: entry.modelData.done
                             }
+
+                            EditField {
+                                Layout.fillWidth: true
+                                visible: entry.editing
+                                editing: entry.editing
+                                original: entry.modelData.text
+                                onDone: title => {
+                                    entry.editing = false;
+                                    School.rename(entry.modelData, title);
+                                }
+                            }
                         }
 
-                        // Own entries can be deleted.
-                        Text {
+                        // Rename, and delete what you made.
+                        IconLink {
                             Layout.alignment: Qt.AlignTop
-                            visible: entry.modelData.local && hover.hovered
-                            text: "\u{F0156}"
-                            color: remove.containsMouse ? Config.colours.text : Config.colours.subtext
-                            font.family: Config.font.family
-                            font.pointSize: Config.font.small
+                            visible: hover.hovered && !entry.editing
+                            icon: "\u{F03EB}"
+                            onClicked: entry.editing = true
+                        }
 
-                            MouseArea {
-                                id: remove
-
-                                anchors.fill: parent
-                                anchors.margins: -6
-                                hoverEnabled: true
-                                cursorShape: Qt.PointingHandCursor
-                                onClicked: School.removeHomework(entry.modelData.index)
-                            }
+                        IconLink {
+                            Layout.alignment: Qt.AlignTop
+                            visible: entry.modelData.mine && hover.hovered && !entry.editing
+                            icon: "\u{F0156}"
+                            onClicked: School.remove(entry.modelData)
                         }
                     }
                 }
@@ -368,6 +418,7 @@ Card {
 
                     required property var modelData
                     readonly property bool ready: modelData.progress >= 100
+                    property bool editing
 
                     width: examList.width
                     height: examList.rowHeight
@@ -409,16 +460,28 @@ Card {
 
                         Text {
                             Layout.fillWidth: true
-                            text: exam.modelData.text
+                            visible: !exam.editing
+                            text: [exam.modelData.text, exam.modelData.note].filter(x => x).join(" · ")
                             elide: Text.ElideRight
                             color: Config.colours.subtext
                             font.family: Config.font.family
                             font.pointSize: Config.font.small
                         }
 
+                        EditField {
+                            Layout.fillWidth: true
+                            visible: exam.editing
+                            editing: exam.editing
+                            original: exam.modelData.text
+                            onDone: title => {
+                                exam.editing = false;
+                                School.rename(exam.modelData, title);
+                            }
+                        }
+
                         // The learning progress while pointed at, a tick once done.
                         Text {
-                            visible: examHover.hovered || exam.ready
+                            visible: (examHover.hovered || exam.ready) && !exam.editing
                             text: exam.ready ? "\u{F012C}" : `${slider.shown}%`
                             color: exam.ready ? Config.colours.text : Config.colours.subtext
                             font.family: Config.font.family
@@ -437,23 +500,17 @@ Card {
                             }
                         }
 
-                        // Own exams can be deleted.
-                        Text {
-                            visible: exam.modelData.local && examHover.hovered
-                            text: "\u{F0156}"
-                            color: removeExam.containsMouse ? Config.colours.text : Config.colours.subtext
-                            font.family: Config.font.family
-                            font.pointSize: Config.font.small
+                        // Rename, and delete what you made.
+                        IconLink {
+                            visible: examHover.hovered && !exam.editing
+                            icon: "\u{F03EB}"
+                            onClicked: exam.editing = true
+                        }
 
-                            MouseArea {
-                                id: removeExam
-
-                                anchors.fill: parent
-                                anchors.margins: -6
-                                hoverEnabled: true
-                                cursorShape: Qt.PointingHandCursor
-                                onClicked: School.removeExam(exam.modelData.index)
-                            }
+                        IconLink {
+                            visible: exam.modelData.mine && examHover.hovered && !exam.editing
+                            icon: "\u{F0156}"
+                            onClicked: School.remove(exam.modelData)
                         }
                     }
 
@@ -474,9 +531,67 @@ Card {
         }
     }
 
+    // A small icon that does something when clicked.
+    component IconLink: Text {
+        id: link
+
+        property string icon
+
+        signal clicked
+
+        text: icon
+        color: linkArea.containsMouse ? Config.colours.text : Config.colours.subtext
+        font.family: Config.font.family
+        font.pointSize: Config.font.small
+
+        MouseArea {
+            id: linkArea
+
+            anchors.fill: parent
+            anchors.margins: -6
+            hoverEnabled: true
+            cursorShape: Qt.PointingHandCursor
+            onClicked: link.clicked()
+        }
+    }
+
+    // An entry's text to rename: starts as it is, with the focus; Enter or leaving it saves
+    // (done with the new text), Escape keeps it as it was (done with the old).
+    component EditField: TextInput {
+        id: field
+
+        property bool editing
+        property string original
+        property bool finished
+
+        signal done(string title)
+
+        function finish(title: string): void {
+            if (finished)
+                return;
+            finished = true;
+            done(title);
+        }
+
+        color: Config.colours.text
+        selectionColor: Config.colours.subtext
+        font.family: Config.font.family
+        font.pointSize: Config.font.small
+        clip: true
+        onEditingChanged: if (editing) {
+            finished = false;
+            text = original;
+            forceActiveFocus();
+            selectAll();
+        }
+        onAccepted: finish(text)
+        onActiveFocusChanged: if (!activeFocus && editing) finish(text)
+        Keys.onEscapePressed: finish(original)
+    }
+
     // How far the learning is, 0..100 in steps of 5: drag or click the track. Scrolling
     // passes through to the list.
-    // committed fires once the value is let go of, so the file isn't rewritten on every move.
+    // committed fires once the value is let go of, so the progress isn't saved on every move.
     component ProgressSlider: Item {
         id: slider
 
