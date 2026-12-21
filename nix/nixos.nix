@@ -81,6 +81,8 @@ in
   imports = [
     (lib.mkRenamedOptionModule [ "services" "moqs" "vocab" "aids" ] [ "services" "moqs" "ai" ])
     (lib.mkRenamedOptionModule [ "services" "moqs" "vocab" "mnemonics" ] [ "services" "moqs" "ai" ])
+    # The timetable comes from the class dashboard now, not from WebUntis.
+    (lib.mkRemovedOptionModule [ "services" "moqs" "webuntis" ] "The timetable and homework come from the class dashboard (klas.tilt.mn) now: set services.moqs.school (enable, tokenFile or tokenCommand; cancelledRooms, subjects with `subject` in place of `untis`, homeworkFile).")
   ];
 
   options.services.moqs = import ./options.nix { inherit lib; } // {
@@ -119,6 +121,7 @@ in
         users.${cfg.user}.services.moqs = builtins.removeAttrs cfg [
           "user"
           "greeter"
+          "webuntis"
         ]
         # Without the old names' aliases, which Home Manager has as well.
         // {

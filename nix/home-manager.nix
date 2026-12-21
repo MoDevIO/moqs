@@ -70,18 +70,22 @@ let
     ${lib.optionalString cfg.matrix.enable ''
       cp ${pkgs.writeText "matrix.json" (settings cfg.matrix { })} $out/matrix.json
     ''}
-    ${lib.optionalString cfg.webuntis.enable ''
+    ${lib.optionalString cfg.school.enable ''
       cp ${
-        pkgs.writeText "webuntis.json" (
-          settings cfg.webuntis (
+        pkgs.writeText "school.json" (
+          builtins.toJSON (
             {
-              inherit (cfg.webuntis) cancelledRooms subjects;
+              inherit (cfg.school) url cancelledRooms subjects;
+              tokenCommand =
+                if cfg.school.tokenCommand != null then
+                  cfg.school.tokenCommand
+                else
+                  "cat ${lib.escapeShellArg cfg.school.tokenFile}";
             }
-            // fromFile "school" cfg.webuntis.school cfg.webuntis.schoolFile
-            // lib.optionalAttrs (cfg.webuntis.homeworkFile != null) { inherit (cfg.webuntis) homeworkFile; }
+            // lib.optionalAttrs (cfg.school.homeworkFile != null) { inherit (cfg.school) homeworkFile; }
           )
         )
-      } $out/webuntis.json
+      } $out/school.json
     ''}
     ${lib.optionalString cfg.hass.enable ''
       cp ${
@@ -148,6 +152,8 @@ in
   imports = [
     (lib.mkRenamedOptionModule [ "services" "moqs" "vocab" "aids" ] [ "services" "moqs" "ai" ])
     (lib.mkRenamedOptionModule [ "services" "moqs" "vocab" "mnemonics" ] [ "services" "moqs" "ai" ])
+    # The timetable comes from the class dashboard now, not from WebUntis.
+    (lib.mkRemovedOptionModule [ "services" "moqs" "webuntis" ] "The timetable and homework come from the class dashboard (klas.tilt.mn) now: set services.moqs.school (enable, tokenFile or tokenCommand; cancelledRooms, subjects with `subject` in place of `untis`, homeworkFile).")
   ];
 
   options.services.moqs = import ./options.nix { inherit lib; } // {
@@ -175,7 +181,6 @@ in
         ]
           ++ loginAssertions "navidrome" cfg.navidrome
           ++ loginAssertions "matrix" cfg.matrix
-          ++ loginAssertions "webuntis" cfg.webuntis
           ++ lib.optional cfg.navidrome.enable (oneOf "navidrome" "url" cfg.navidrome.url cfg.navidrome.urlFile)
           ++ [
             {
@@ -187,10 +192,10 @@ in
             assertion = (cfg.hass.tokenFile == null) != (cfg.hass.tokenCommand == null);
             message = "services.moqs.hass: set exactly one of tokenFile or tokenCommand.";
           }
-          ++ lib.optionals cfg.webuntis.enable [
-            (oneOf "webuntis" "url" cfg.webuntis.url cfg.webuntis.urlFile)
-            (oneOf "webuntis" "school" cfg.webuntis.school cfg.webuntis.schoolFile)
-          ]
+          ++ lib.optional cfg.school.enable {
+            assertion = (cfg.school.tokenFile == null) != (cfg.school.tokenCommand == null);
+            message = "services.moqs.school: set exactly one of tokenFile or tokenCommand.";
+          }
           ++ lib.optional cfg.weather.enable (oneOf "weather" "location" cfg.weather.location cfg.weather.locationFile)
           ++ lib.optional cfg.ai.enable {
             assertion = cfg.ai.apiKeyFile == null || cfg.ai.apiKeyCommand == null;

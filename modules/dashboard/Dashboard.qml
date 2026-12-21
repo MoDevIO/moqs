@@ -3,8 +3,8 @@ import QtQuick.Layouts
 import qs.config
 import qs.services
 
-// Pulled up from the bottom border: timetable and homework from WebUntis, the weather and
-// Home Assistant.
+// Pulled up from the bottom border: timetable and homework from the class dashboard
+// (klas.tilt.mn), the weather and Home Assistant.
 Item {
     id: root
 
@@ -45,8 +45,8 @@ Item {
             holdOpen = false;
         } else {
             // Back to the automatic day after browsing.
-            WebUntis.selectedDate = 0;
-            WebUntis.refreshIfStale();
+            School.selectedDate = 0;
+            School.refreshIfStale();
             Weather.refreshIfStale();
         }
     }

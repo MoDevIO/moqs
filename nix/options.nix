@@ -253,68 +253,79 @@ in
     usernameDescription = "Navidrome username.";
   };
 
-  webuntis =
-    login {
-      name = "WebUntis";
-      url = "";
-      urlExample = "https://mese.webuntis.com";
-      usernameDescription = "WebUntis username.";
-    }
-    // {
-      schoolFile = secretFile "the school name, instead of `school`";
+  school = {
+    enable = mkEnableOption "the timetable, homework and exams from the class dashboard (klas.tilt.mn)";
 
-      school = mkOption {
-        type = types.str;
-        default = "";
-        example = "Example-School";
-        description = "School name as WebUntis knows it: the `school=` part of the WebUntis login page's URL.";
-      };
-
-      cancelledRooms = mkOption {
-        type = types.listOf types.str;
-        default = [ ];
-        example = [ "Eva" ];
-        description = "Rooms whose lessons show as cancelled (crossed out), ignoring case.";
-      };
-
-      subjects = mkOption {
-        type = types.listOf (
-          types.submodule {
-            options = {
-              name = mkOption {
-                type = types.str;
-                description = "What you type, e.g. `Eng`.";
-              };
-              untis = mkOption {
-                type = types.str;
-                description = "The subject's name in WebUntis, e.g. `Englisch`.";
-              };
-            };
-          }
-        );
-        default = [ ];
-        example = [
-          {
-            name = "Eng";
-            untis = "Englisch";
-          }
-        ];
-        description = ''
-          Short names for subjects when adding homework: "Eng S. 42 bis 21.11." files it under
-          Englisch, due on the 21st. Without a date, the subject's next lesson sets it.
-        '';
-      };
-
-      homeworkFile = mkOption {
-        type = types.nullOr types.str;
-        default = null;
-        example = "/home/alice/Documents/homework.txt";
-        description = ''
-          Text file holding your own homework and which homework you ticked off. Created when
-          first needed. `null` uses `$XDG_STATE_HOME/moqs/homework.txt`.
-        '';
-      };
+    url = mkOption {
+      type = types.str;
+      default = "https://klas.tilt.mn";
+      description = "Where the class dashboard is: its API is `<url>/api/v1`.";
     };
+
+    tokenFile = mkOption {
+      type = types.nullOr types.str;
+      default = null;
+      example = "/run/secrets/klas-token";
+      description = ''
+        File containing your account's API token for the class dashboard (`kl_…`, made on the
+        site: Settings → API tokens). Read at runtime, so it stays out of the Nix store.
+      '';
+    };
+
+    tokenCommand = mkOption {
+      type = types.nullOr types.str;
+      default = null;
+      example = "pass show klas";
+      description = "Command printing the API token on its first line. Alternative to `tokenFile`.";
+    };
+
+    cancelledRooms = mkOption {
+      type = types.listOf types.str;
+      default = [ ];
+      example = [ "Eva" ];
+      description = "Rooms whose lessons show as cancelled (crossed out), ignoring case.";
+    };
+
+    subjects = mkOption {
+      type = types.listOf (
+        types.submodule {
+          options = {
+            name = mkOption {
+              type = types.str;
+              description = "What you type, e.g. `Eng`.";
+            };
+            subject = mkOption {
+              type = types.str;
+              description = "The subject's full name, as the timetable shows it, e.g. `Englisch`.";
+            };
+          };
+        }
+      );
+      default = [ ];
+      example = [
+        {
+          name = "Eng";
+          subject = "Englisch";
+        }
+      ];
+      description = ''
+        Short names for subjects when adding homework: "Eng S. 42 bis 21.11." files it under
+        Englisch, due on the 21st. Without a date, the subject's next lesson sets it. The
+        class's own short names (`E`, `M`, …) work without.
+      '';
+    };
+
+    homeworkFile = mkOption {
+      type = types.nullOr types.str;
+      default = null;
+      example = "/home/alice/Documents/homework.txt";
+      description = ''
+        Text file holding your own homework and exams, and how far your learning for exams is.
+        Created when first needed. `null` uses `$XDG_STATE_HOME/moqs/homework.txt`. The class's
+        homework is ticked off on the site.
+      '';
+    };
+  };
 
   weather = {
     enable = mkEnableOption "the weather widget (from Open-Meteo, no API key needed)";

@@ -35,11 +35,11 @@ Item {
 
     // The lesson running now or next, today or on the next school day.
     readonly property var nextLesson: {
-        const now = WebUntis.today * 10000 + WebUntis.time;
-        return WebUntis.lessons.find(l => !l.cancelled && l.date * 10000 + l.end > now) ?? null;
+        const now = School.today * 10000 + School.time;
+        return School.lessons.find(l => !l.cancelled && l.date * 10000 + l.end > now) ?? null;
     }
-    readonly property var dueSoon: WebUntis.homework.filter(h => !h.done && h.due && h.due <= WebUntis.addDays(WebUntis.today, 1))
-    readonly property var nextExam: WebUntis.exams[0] ?? null
+    readonly property var dueSoon: School.homework.filter(h => !h.done && h.due && h.due <= School.addDays(School.today, 1))
+    readonly property var nextExam: School.exams[0] ?? null
 
     // Comes up gently once the surface is there.
     opacity: 0
@@ -155,19 +155,19 @@ Item {
 
             Tile {
                 readonly property var l: root.nextLesson
-                readonly property bool now: l !== null && l.date === WebUntis.today && WebUntis.time >= l.start
+                readonly property bool now: l !== null && l.date === School.today && School.time >= l.start
 
-                visible: WebUntis.configured && l !== null
+                visible: School.configured && l !== null
                 icon: "\u{F1180}"
                 title: l ? l.subject : ""
-                detail: !l ? "" : now ? `Now, until ${WebUntis.clock(l.end)}` : `${l.date === WebUntis.today ? "" : WebUntis.dayName(l.date) + " "}${WebUntis.clock(l.start)}${l.rooms ? " · " + l.rooms : ""}`
+                detail: !l ? "" : now ? `Now, until ${School.clock(l.end)}` : `${l.date === School.today ? "" : School.dayName(l.date) + " "}${School.clock(l.start)}${l.rooms ? " · " + l.rooms : ""}`
             }
 
             Tile {
-                visible: WebUntis.configured && (root.dueSoon.length > 0 || root.nextExam !== null)
+                visible: School.configured && (root.dueSoon.length > 0 || root.nextExam !== null)
                 icon: root.dueSoon.length ? "\u{F05DA}" : "\u{F18FA}"
-                title: root.dueSoon.length ? `${root.dueSoon.length} due ${root.dueSoon.some(h => h.due <= WebUntis.today) ? "today" : "tomorrow"}` : root.nextExam ? `${root.nextExam.subject} exam` : ""
-                detail: root.dueSoon.length ? root.dueSoon.map(h => h.subject).filter((s, i, a) => s && a.indexOf(s) === i).join(", ") : root.nextExam ? WebUntis.countdown(root.nextExam.date) : ""
+                title: root.dueSoon.length ? `${root.dueSoon.length} due ${root.dueSoon.some(h => h.due <= School.today) ? "today" : "tomorrow"}` : root.nextExam ? `${root.nextExam.subject} exam` : ""
+                detail: root.dueSoon.length ? root.dueSoon.map(h => h.subject).filter((s, i, a) => s && a.indexOf(s) === i).join(", ") : root.nextExam ? School.countdown(root.nextExam.date) : ""
             }
         }
 

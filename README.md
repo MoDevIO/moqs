@@ -68,7 +68,7 @@ A minimal [Quickshell](https://quickshell.org) shell for Hyprland. Black frame a
 | Top centre | Displays: plugging in a display grows a panel out of the bar that asks how to use it, side by side (drag the displays into place; they snap edge to edge) or mirrored (click the one the others show), with the resolution and scale of the display clicked. Applied through `hyprctl`, and undone after 15 seconds unless kept, so a mode that doesn't work can't leave you stuck. A kept setup is remembered for that set of displays (in `$XDG_STATE_HOME/moqs/displays.json`) and restored next time they're plugged in, with a notification offering to rearrange | Plugging in a display, or `qs ipc call displays open` (also `close`) |
 | Bottom left | Navidrome music player, playing through mpv | Push the pointer into the corner |
 | Bottom right | Matrix client with end-to-end encryption through gomuks | Push the pointer into the corner |
-| Bottom centre | Dashboard: WebUntis timetable and homework, weather, Home Assistant | Drag the bottom border up |
+| Bottom centre | Dashboard: timetable, homework and exams from the class dashboard (klas.tilt.mn), weather, Home Assistant | Drag the bottom border up |
 
 - **Notifications:** action buttons, history in the notification centre, and timers that pause while hovered.
 - **AirDrop** (via [Owly](https://github.com/t4t5/owly)):
@@ -81,9 +81,9 @@ A minimal [Quickshell](https://quickshell.org) shell for Hyprland. Black frame a
 - **Clipboard history** (via [cliphist](https://github.com/sentriz/cliphist)): the shell records what you copy while it runs, text and images. The Clipboard tile lists it newest first with image thumbnails. Type to search, click or press Enter to copy an entry back, ↑/↓ to move, × to remove one, the bin to clear everything. Copies that password managers mark as sensitive aren't kept.
 - **Music:** search, album lists (new, random, most played), queueing a whole album from any track, seeking. Plays are reported back to Navidrome. The player shows up over MPRIS as "Navidrome", so `playerctl -p mpv` and media keys control it.
 - **Matrix:** room list with avatars and unread counts, conversations, sending with Markdown, older history on scroll. Invites show on top of the room list with Accept and Deny. Chips above the list narrow it to Discord, Signal, Telegram, WhatsApp or plain Matrix rooms. Rooms bridged from Discord, Signal, Telegram or WhatsApp get that network's icon on their avatar, going by their members' IDs (`@discord_…`, `@signalbot`, …). Right-click a room to rename it just for you: Enter saves, an empty name goes back to the room's own. These names are kept in `$XDG_STATE_HOME/moqs/matrix-names.json`.
-- **Timetable** (WebUntis): today's lessons until the last one is over, then the next day that has lessons. The lesson running now is highlighted, and cancelled or changed lessons are marked. Back-to-back lessons with the same subject, teacher, room and notes show as one long lesson. Arrows in the header browse other school days; reopening the dashboard goes back. Cancelled lessons are red; lessons in rooms listed in `cancelledRooms` count as cancelled. The coming two weeks are checked every two minutes, and a notification lists what changed on a day (cancelled, added, moved, new room or teacher), also for changes made while the shell wasn't running.
-- **Homework:** WebUntis homework and your own, by due date: red when due today or overdue, orange for tomorrow, yellow within three days. Tick any of them off. To add one, type its subject (a short name from `subjects`, or the WebUntis name), the task and optionally a date, e.g. `Eng S. 42 bis 21.11.`: subject and date are picked out and shown under the field before you press Enter. Dates can be `21.11.`, `21.11.2026`, `2026-11-21`, today/heute, tomorrow/morgen, übermorgen or a weekday; without one, the subject's next lesson sets it. Your own entries and ticks are kept in a plain text file (`$XDG_STATE_HOME/moqs/homework.txt` by default), one per line as `[ ] 2026-11-21 | Englisch | S. 42`, so you can edit it by hand too.
-- **Exams:** below the homework, a smaller list of upcoming exams from WebUntis and your own, with a countdown coloured by how close they are (red within two days, orange within a week, yellow within two weeks). Hover the countdown for the date. Each has a slider for how far your learning is: drag, click or scroll it, in steps of 5%. Add your own by starting the homework field with `exam:`, e.g. `exam: M Kurvendiskussion 3.12.`; × removes it. Own exams and progress are kept in the homework file as `[exam 40%] 2026-12-03 | Mathematik | Kurvendiskussion`.
+- **Timetable** (from the class dashboard, [klas.tilt.mn](https://klas.tilt.mn), through its API with your account's token): today's lessons until the last one is over, then the next day that has lessons. The lesson running now is highlighted, and cancelled lessons (by WebUntis or by a cancellation entered on the site) are marked. Back-to-back lessons with the same subject, teacher, room and notes show as one long lesson. Arrows in the header browse other school days; reopening the dashboard goes back. Cancelled lessons are red; lessons in rooms listed in `cancelledRooms` count as cancelled. The coming two weeks are checked every two minutes, and a notification lists what changed on a day (cancelled, added, moved, new room or teacher), also for changes made while the shell wasn't running.
+- **Homework:** the class's homework and your own, by due date: red when due today or overdue, orange for tomorrow, yellow within three days. Tick any of them off: the class's on the site, for you alone, so the web app shows it ticked too. To add one, type its subject (a short name from `subjects`, the class's short name like `E` or `M`, or the full name), the task and optionally a date, e.g. `Eng S. 42 bis 21.11.`: subject and date are picked out and shown under the field before you press Enter. Dates can be `21.11.`, `21.11.2026`, `2026-11-21`, today/heute, tomorrow/morgen, übermorgen or a weekday; without one, the subject's next lesson sets it. Your own entries are kept in a plain text file (`$XDG_STATE_HOME/moqs/homework.txt` by default), one per line as `[ ] 2026-11-21 | Englisch | S. 42`, so you can edit it by hand too.
+- **Exams:** below the homework, a smaller list of upcoming exams and class tests from the class dashboard and your own, with a countdown coloured by how close they are (red within two days, orange within a week, yellow within two weeks). Hover the countdown for the date. Each has a slider for how far your learning is: drag, click or scroll it, in steps of 5%. Add your own by starting the homework field with `exam:`, e.g. `exam: M Kurvendiskussion 3.12.`; × removes it. Own exams and progress are kept in the homework file as `[exam 40%] 2026-12-03 | Mathematik | Kurvendiskussion` (and `[exam 40%] klas:<id>` for the class's).
 - **Weather** (from [Open-Meteo](https://open-meteo.com), no API key): now, the coming hours, and the week with each day's range. Set a place name, a GeoNames ID or coordinates.
 - **Home Assistant:** a card laid out the way `hass.json` says: switches and lights (with a brightness slider when they dim), scene and script buttons, single values, and blocks of values side by side. It updates every few seconds while the dashboard is open.
 
@@ -137,12 +137,9 @@ The flake has a Home Manager module and a NixOS wrapper around it, both configur
       passwordCommand = "pass show gomuks";
     };
 
-    webuntis = {
+    school = {
       enable = true;
-      url = "https://mese.webuntis.com"; # your school's WebUntis server
-      school = "Example-School";         # the school= part of the login page's URL
-      username = "me";
-      passwordCommand = "pass show webuntis";
+      tokenFile = "/run/secrets/klas-token"; # made on klas.tilt.mn: Settings → API tokens
     };
 
     weather = {
@@ -193,7 +190,7 @@ This needs the Home Manager NixOS module as well. The settings are passed on to 
   services.moqs = {
     enable = true;
     user = "alice";
-    # navidrome = { … }; matrix = { … }; webuntis = { … }; weather = { … }; hass = { … }; ai = { … }; as above
+    # navidrome = { … }; matrix = { … }; school = { … }; weather = { … }; hass = { … }; ai = { … }; as above
   };
 }
 ```
@@ -203,7 +200,7 @@ Don't put `homeManagerModules.default` in a NixOS module list. It stops with an 
 ### What the module does
 
 - Turns on `programs.quickshell`, started from `hyprland-session.target`. Change the target with `services.moqs.systemdTarget`.
-- Installs the shell to `~/.config/quickshell`, together with `settings.json`, `airdrop.json`, `navidrome.json`, `matrix.json`, `webuntis.json`, `weather.json`, `hass.json` and `ai.json` generated from your settings.
+- Installs the shell to `~/.config/quickshell`, together with `settings.json`, `airdrop.json`, `navidrome.json`, `matrix.json`, `school.json`, `weather.json`, `hass.json` and `ai.json` generated from your settings.
 - Installs the programs the shell runs:
   - always: `brightnessctl`, `cliphist`, `curl`, `libnotify` and `wl-clipboard`
   - with Navidrome enabled: `mpv`, plus [mpv-mpris](https://github.com/hoyon/mpv-mpris) loaded into the shell's own mpv
@@ -211,7 +208,7 @@ Don't put `homeManagerModules.default` in a NixOS module list. It stops with an 
 
 Passwords never go into the Nix store. Give exactly one of `passwordFile` (read at runtime) or `passwordCommand` (its first output line is used).
 
-Other settings you'd rather keep out of the store too can come from files read at runtime, such as sops-nix or agenix secrets: `urlFile` and `usernameFile` for Navidrome, Matrix and WebUntis, `webuntis.schoolFile` and `weather.locationFile`, each instead of the plain setting. The shell runs as you, so these files (and `passwordFile`s) have to be readable by you: with sops-nix, give the secrets `owner = "<you>";`. When one isn't readable, the panel says so.
+Other settings you'd rather keep out of the store too can come from files read at runtime, such as sops-nix or agenix secrets: `urlFile` and `usernameFile` for Navidrome and Matrix, and `weather.locationFile`, each instead of the plain setting. The shell runs as you, so these files (and `passwordFile`s and `tokenFile`s) have to be readable by you: with sops-nix, give the secrets `owner = "<you>";`. When one isn't readable, the panel says so.
 
 ### Options
 
@@ -238,14 +235,12 @@ Other settings you'd rather keep out of the store too can come from files read a
 | `matrix.username` | (none) | gomuks web username |
 | `matrix.passwordFile` / `passwordCommand` | `null` | gomuks web password |
 | `matrix.gomuks.enable` | `true` | Run gomuks-web as a user service |
-| `webuntis.enable` | `false` | Configure the timetable and homework widgets |
-| `webuntis.url` | (none) | WebUntis server, e.g. `https://mese.webuntis.com` |
-| `webuntis.school` | (none) | School name (`school=` in the login page's URL) |
-| `webuntis.username` | (none) | WebUntis username |
-| `webuntis.passwordFile` / `passwordCommand` | `null` | WebUntis password |
-| `webuntis.cancelledRooms` | `[]` | Rooms whose lessons show as cancelled, e.g. `[ "Eva" ]` |
-| `webuntis.subjects` | `[]` | Short names for new homework, e.g. `[ { name = "Eng"; untis = "Englisch"; } ]` |
-| `webuntis.homeworkFile` | `null` | Your own homework and ticks; `null` means `$XDG_STATE_HOME/moqs/homework.txt` |
+| `school.enable` | `false` | Configure the timetable, homework and exams widgets |
+| `school.url` | `"https://klas.tilt.mn"` | The class dashboard; its API is `<url>/api/v1` |
+| `school.tokenFile` / `tokenCommand` | `null` | Your API token there (`kl_…`, Settings → API tokens) |
+| `school.cancelledRooms` | `[]` | Rooms whose lessons show as cancelled, e.g. `[ "Eva" ]` |
+| `school.subjects` | `[]` | Short names for new homework, e.g. `[ { name = "Eng"; subject = "Englisch"; } ]` |
+| `school.homeworkFile` | `null` | Your own homework and exams; `null` means `$XDG_STATE_HOME/moqs/homework.txt` |
 | `weather.enable` | `false` | Configure the weather widget |
 | `weather.location` | (none) | Place name (`"Frankfurt, DE"`), GeoNames ID or `"latitude,longitude"` |
 | `hass.enable` | `false` | Configure the Home Assistant widget |
@@ -387,11 +382,12 @@ Without the Nix module, put the panel settings next to `shell.qml`. These files 
 // matrix.json
 { "url": "http://localhost:29325", "username": "gomuks", "password": "…" }
 
-// webuntis.json ("cancelledRooms", "subjects" and "homeworkFile" are optional)
+// school.json: an API token for klas.tilt.mn (Settings → API tokens); "tokenCommand" works instead of
+// "token". "url", "cancelledRooms", "subjects" and "homeworkFile" are optional
 {
-  "url": "https://mese.webuntis.com", "school": "Example-School", "username": "me", "password": "…",
+  "token": "kl_…",
   "cancelledRooms": ["Eva"],
-  "subjects": [{ "name": "Eng", "untis": "Englisch" }, { "name": "Mathe", "untis": "Mathematik" }]
+  "subjects": [{ "name": "Eng", "subject": "Englisch" }, { "name": "Mathe", "subject": "Mathematik" }]
 }
 
 // weather.json: a place name, a GeoNames ID ("2925533") or "latitude,longitude"
@@ -426,7 +422,7 @@ Sizes, colours and fonts live in `config/Config.qml`.
 shell.qml        entry point: one frame per screen
 config/          Config singleton: sizes, colours, fonts
 modules/         Frame, bar, notifications, control centre, music, matrix, dashboard
-services/        Notifications, Owly, Navidrome, mpv player, Matrix, WebUntis, weather, Home Assistant, brightness, CPU/RAM
+services/        Notifications, Owly, Navidrome, mpv player, Matrix, school (klas.tilt.mn), weather, Home Assistant, brightness, CPU/RAM
 nix/             package, Home Manager and NixOS modules
 ```
 

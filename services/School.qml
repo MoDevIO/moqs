@@ -5,37 +5,36 @@ import Quickshell
 import Quickshell.Io
 import qs.config
 
-// WebUntis timetable, homework and exams, plus homework and exams kept locally in a text file.
-// Settings come from webuntis.json next to shell.qml:
-//   { "url": "https://mese.webuntis.com", "school": "Example-School", "username": "me",
-//     "passwordCommand": "pass show webuntis", "homeworkFile": "/path/to/homework.txt" }
-// "password" works instead of "passwordCommand". Optional: "homeworkFile",
+// Timetable, homework and exams from the class dashboard (klas.tilt.mn, the school-dash web
+// app), plus homework and exams kept locally in a text file. Settings come from school.json
+// next to shell.qml:
+//   { "tokenCommand": "cat /run/secrets/klas-token", "homeworkFile": "/path/to/homework.txt" }
+// The token (kl_…) is made on the site: Settings → API tokens. "token" works instead of
+// "tokenCommand". Optional: "url" (https://klas.tilt.mn without it), "homeworkFile",
 // "cancelledRooms": ["Eva"] to show lessons in those rooms as cancelled, and
-// "subjects": [{ "name": "Eng", "untis": "Englisch" }], short names to type for new homework.
+// "subjects": [{ "name": "Eng", "subject": "Englisch" }], short names to type for new homework
+// (the class's own short names, "E" say, work without). Its API is described at
+// GET <url>/api/v1.
 //
-// Requests go through curl with the credentials and session cookie on stdin (curl -K -),
-// which keeps them out of the process list. The homework endpoint needs the session cookie,
-// which XMLHttpRequest isn't allowed to set.
+// The class's homework is ticked off on the site, for you alone, so the web app shows it too.
 //
-// The upcoming days' lessons as last seen are kept in $XDG_STATE_HOME/moqs/webuntis-seen.json,
+// The upcoming days' lessons as last seen are kept in $XDG_STATE_HOME/moqs/school-seen.json,
 // so changes (cancelled, added, moved, new room or teacher) are notified even when they were
 // made while the shell wasn't running.
 Singleton {
     id: root
 
     readonly property string url: {
-        const u = (settings.url || urlSecret.value).replace(/\/+$/, "").replace(/\/WebUntis.*$/, "");
-        return !u || u.includes("://") ? u : `https://${u}`;
+        const u = (settings.url || "https://klas.tilt.mn").trim().replace(/\/+$/, "").replace(/\/api(\/v1)?$/, "");
+        return u.includes("://") ? u : `https://${u}`;
     }
-    readonly property string password: settings.password || commandPassword
-    readonly property string school: settings.school || schoolSecret.value
-    readonly property string username: settings.username || usernameSecret.value
-    readonly property bool configured: url !== "" && school !== "" && username !== "" && password !== ""
-    property string commandPassword
-    // Why the WebUntis password command failed (say, the secret isn't readable by this user), or "".
+    readonly property string token: (settings.token || commandToken).trim()
+    readonly property bool configured: token !== ""
+    property string commandToken
+    // Why the token command failed (say, the secret isn't readable by this user), or "".
     property bool secretFailed
     property string secretMessage
-    readonly property string secretError: (secretFailed ? `Can't read the WebUntis password${secretMessage ? ": " + secretMessage : ""}` : "") || urlSecret.failure || schoolSecret.failure || usernameSecret.failure
+    readonly property string secretError: secretFailed ? `Can't read the klas API token${secretMessage ? ": " + secretMessage : ""}` : ""
     property string error
     property bool loading
     property real lastRefresh: 0
@@ -45,28 +44,27 @@ Singleton {
 
     // Lessons of the fetched days, double lessons merged:
     // [{ date, start, end, subject, teachers, rooms, text, cancelled, changed }]
-    // date is YYYYMMDD, start and end are HHMM, as WebUntis has them.
+    // date is YYYYMMDD, start and end are HHMM (local time).
     property var lessons: []
     // Dates whose lessons have been fetched (date: true), so browsing knows what to load.
     property var loaded: ({})
     property bool loadingWeek
-    // WebUntis homework due today or later: [{ id, subject, text, due, completed }], subject
-    // as its short name.
+    // The class's homework due today or later (or without a date): [{ id, subject, text, due,
+    // completed }], subject as its short name; completed is your tick on the site.
     property var remoteHomework: []
-    // Short subject name to long name, from the school's subject list and the timetable.
+    // Short subject name to long name, from /api/v1/me and the timetable.
     property var subjectNames: ({})
 
-    // Local homework from the text file: [{ text, subject, due, done }], and the WebUntis
-    // homework ticked off.
+    // Local homework from the text file: [{ text, subject, due, done }].
     property var localHomework: []
-    property var ticked: ({})
 
-    // WebUntis exams from today on: [{ key, subject, name, text, date, start }], subject as
-    // its short name. WebUntis gives students no exam IDs, so key is made from date, subject
-    // and name.
+    // The class's exams and class tests from today on: [{ key, subject, name, text, date }],
+    // subject as its short name, key the entry's id.
     property var remoteExams: []
+    // Whether remoteExams has been fetched, so progress of exams no longer listed can go.
+    property bool examsLoaded
     // Own exams from the text file: [{ text, subject, date, progress }], and how far along the
-    // learning for WebUntis exams is, by key. Progress is 0..100.
+    // learning for the class's exams is, by key. Progress is 0..100.
     property var localExams: []
     property var examProgress: ({})
 
@@ -75,9 +73,9 @@ Singleton {
     property bool seenLoaded
     // Fetched days waiting for the seen file to be read: [{ lessons, start, end }].
     property var seenPending: []
-    readonly property string seenPath: `${Quickshell.env("XDG_STATE_HOME") || `${Quickshell.env("HOME")}/.local/state`}/moqs/webuntis-seen.json`
+    readonly property string seenPath: `${Quickshell.env("XDG_STATE_HOME") || `${Quickshell.env("HOME")}/.local/state`}/moqs/school-seen.json`
 
-    // Own and WebUntis exams from today on, soonest first.
+    // Own and the class's exams from today on, soonest first.
     readonly property var exams: [
         ...localExams.map((e, i) => ({ local: true, index: i, subject: e.subject, text: e.text, date: e.date, progress: e.progress })),
         ...remoteExams.map(e => ({ local: false, key: e.key, subject: longName(e.subject), text: [e.name, e.text].filter(x => x).join(" · "), date: e.date, progress: examProgress[e.key] ?? 0 }))
@@ -117,14 +115,18 @@ Singleton {
     // Rooms whose lessons count as cancelled, lower case.
     readonly property var cancelledRooms: Array.from(settings.cancelledRooms ?? []).map(r => String(r).toLowerCase())
 
-    // Own and WebUntis homework together: open before done, then by due date (none last).
+    // Own and the class's homework together: open before done, then by due date (none last).
     readonly property var homework: [
         ...localHomework.map((h, i) => ({ local: true, index: i, text: h.text, subject: h.subject, due: h.due, done: h.done, locked: false })),
-        ...remoteHomework.map(h => ({ local: false, id: h.id, text: h.text, subject: longName(h.subject), due: h.due, done: h.completed || !!ticked[h.id], locked: h.completed }))
+        ...remoteHomework.map(h => ({ local: false, id: h.id, text: h.text, subject: longName(h.subject), due: h.due, done: h.completed, locked: false }))
     ].sort((a, b) => a.done - b.done || (a.due || 99999999) - (b.due || 99999999))
 
-    // Short names to type for new homework, with their WebUntis names.
-    readonly property var subjects: Array.from(settings.subjects ?? []).map(x => ({ name: String(x.name ?? ""), untis: String(x.untis ?? x.name ?? "") })).filter(x => x.name || x.untis)
+    // Short names to type for new homework, with the subjects' full names: those of
+    // "subjects" in school.json first, then the class's own short names.
+    readonly property var subjects: [
+        ...Array.from(settings.subjects ?? []).map(x => ({ name: String(x.name ?? ""), full: String(x.subject ?? x.untis ?? x.name ?? "") })),
+        ...Object.keys(subjectNames).map(k => ({ name: k, full: subjectNames[k] }))
+    ].filter(x => x.name || x.full)
 
     readonly property string homeworkPath: {
         const set = settings.homeworkFile.replace(/^~(?=\/)/, Quickshell.env("HOME"));
@@ -190,7 +192,7 @@ Singleton {
         return days < 21 ? `in ${days} days` : `in ${Math.round(days / 7)} weeks`;
     }
 
-    // Reads a new homework entry: a subject (a short name from "subjects" or its WebUntis name)
+    // Reads a new homework entry: a subject (a short name from "subjects" or its full name)
     // and a due date are picked out of the text and removed from it. Without a date, the
     // subject's next lesson sets it. Starting with "exam:" (or "test:", "klausur:") makes it an
     // exam. Returns { exam, subject, due, guessed, text }.
@@ -217,13 +219,13 @@ Singleton {
         let subject = "";
         const names = [];
         for (const sub of subjects)
-            for (const n of [sub.name, sub.untis])
+            for (const n of [sub.name, sub.full])
                 if (n)
-                    names.push({ n, untis: sub.untis || sub.name });
+                    names.push({ n, full: sub.full || sub.name });
         names.sort((a, b) => b.n.length - a.n.length);
         for (const c of names)
             if (take(word(esc(c.n)))) {
-                subject = c.untis;
+                subject = c.full;
                 break;
             }
 
@@ -308,38 +310,20 @@ Singleton {
             return;
         const monday = addDays(d, -((toDate(d).getDay() + 6) % 7));
         loadingWeek = true;
-        session((cookie, element, done) => timetable(cookie, element, monday, addDays(monday, 6), done), () => loadingWeek = false);
+        timetable(monday, addDays(monday, 6), () => loadingWeek = false);
     }
 
-    // Logs in, runs work(cookie, element, done) and logs out once work calls done.
-    function session(work: var, finished: var): void {
-        rpc("", "authenticate", { user: root.username, password: password, client: "moqs" }, auth => {
-            const cookie = `JSESSIONID=${auth.sessionId}; schoolname="_${Qt.btoa(root.school)}"`;
-            // Students see their own timetable; other accounts fall back to their class.
-            const element = auth.personId ? { id: auth.personId, type: auth.personType } : { id: auth.klasseId, type: 1 };
-            work(cookie, element, () => {
-                rpc(cookie, "logout", {}, () => {});
-                finished();
-            });
-        }, finished);
-    }
-
-    // Fetches the lessons from start to end and puts them in place of those days' old ones.
-    function timetable(cookie: string, element: var, start: int, end: int, done: var): void {
-        rpc(cookie, "getTimetable", {
-            options: {
-                element,
-                startDate: start,
-                endDate: end,
-                showLsText: true,
-                showSubstText: true,
-                showInfo: true,
-                subjectFields: ["name", "longname"],
-                teacherFields: ["name"],
-                roomFields: ["name"]
+    // Fetches the lessons from start to end (62 days at most) and puts them in place of those
+    // days' old ones.
+    function timetable(start: int, end: int, done: var): void {
+        api("GET", `/lessons?from=${isoDate(start)}&to=${isoDate(end)}`, res => {
+            const raw = res?.lessons;
+            if (!Array.isArray(raw)) {
+                error = "Unexpected answer from klas";
+                done();
+                return;
             }
-        }, res => {
-            const fetched = merge(res ?? []);
+            const fetched = merge(raw);
             noteChanges(fetched, start, end);
             lessons = lessons.filter(l => l.date < start || l.date > end).concat(fetched).sort((a, b) => a.date - b.date || a.start - b.start);
             const marks = Object.assign({}, loaded);
@@ -347,10 +331,9 @@ Singleton {
                 marks[d] = true;
             loaded = marks;
             const names = Object.assign({}, subjectNames);
-            for (const l of res ?? [])
-                for (const su of l.su ?? [])
-                    if (su.name && su.longname && !names[su.name])
-                        names[su.name] = su.longname;
+            for (const l of raw)
+                if (l.subject && l.subjectName && !names[l.subject])
+                    names[l.subject] = l.subjectName;
             subjectNames = names;
             done();
         }, done);
@@ -369,88 +352,84 @@ Singleton {
             return;
         checking = true;
         lastCheck = Date.now();
-        session((cookie, element, done) => timetable(cookie, element, today, addDays(today, Config.webuntis.days), done), () => checking = false);
+        timetable(today, addDays(today, Config.school.days), () => checking = false);
     }
 
     function refresh(): void {
         if (!configured || loading)
             return;
         loading = true;
-        // Also on failure, so a wrong password isn't retried every minute.
+        // Also on failure, so a wrong token isn't retried every minute.
         lastRefresh = Date.now();
         lastCheck = lastRefresh;
-        session((cookie, element, done) => {
-            let pending = 4;
-            const finish = () => {
-                if (--pending === 0)
-                    done();
-            };
-            // From a week back, for browsing to past days.
-            timetable(cookie, element, addDays(today, -7), addDays(today, Config.webuntis.days), finish);
-            rpc(cookie, "getSubjects", {}, res => {
-                const names = Object.assign({}, subjectNames);
-                for (const su of res ?? [])
-                    if (su.name && su.longName)
-                        names[su.name] = su.longName;
-                subjectNames = names;
+        let pending = 3;
+        const finish = () => {
+            if (--pending === 0)
+                loading = false;
+        };
+        // From a week back, for browsing to past days.
+        timetable(addDays(today, -7), addDays(today, Config.school.days), finish);
+        api("GET", "/me", res => {
+            const names = Object.assign({}, subjectNames);
+            for (const su of res?.subjects ?? [])
+                if (su.subject && su.name)
+                    names[su.subject] = su.name;
+            subjectNames = names;
+            finish();
+        }, finish);
+        // Homework by the day it's due, exams and class tests by their day.
+        api("GET", `/items?from=${isoDate(today)}&to=${isoDate(addDays(today, Config.school.examDays))}`, res => {
+            const items = res?.items;
+            if (!Array.isArray(items)) {
+                error = "Unexpected answer from klas";
                 finish();
-            }, () => {
-                // Some accounts may not list subjects; the timetable's names still apply.
-                error = "";
-                finish();
-            });
-            rest(cookie, `/WebUntis/api/homeworks/lessons?startDate=${addDays(today, -Config.webuntis.days)}&endDate=${addDays(today, Config.webuntis.days)}`, res => {
-                const data = res?.data ?? {};
-                const subjects = {};
-                for (const l of data.lessons ?? [])
-                    subjects[l.id] = l.subject ?? "";
-                remoteHomework = (data.homeworks ?? []).filter(h => h.dueDate >= today).map(h => ({
-                    id: String(h.id),
-                    subject: subjects[h.lessonId] ?? "",
-                    text: (h.text ?? "").trim(),
-                    due: h.dueDate,
-                    completed: !!h.completed
-                })).sort((a, b) => a.due - b.due);
-                finish();
-            }, finish);
-            // Students see their own exams; other accounts their class's.
-            const who = element.type === 5 ? `studentId=${element.id}&klasseId=-1` : `studentId=-1&klasseId=${element.id}`;
-            rest(cookie, `/WebUntis/api/exams?startDate=${today}&endDate=${addDays(today, Config.webuntis.examDays)}&${who}&withGrades=true`, res => {
-                const list = res?.data?.exams;
-                if (Array.isArray(list))
-                    remoteExams = list.filter(e => e.examDate >= today).map(e => ({
-                        key: e.id ? String(e.id) : `${e.examDate}:${e.subject ?? ""}:${e.name ?? ""}`.replace(/\s+/g, "_"),
-                        subject: e.subject ?? "",
-                        name: (e.name || e.examType || "").trim(),
-                        text: (e.text ?? "").trim(),
-                        date: e.examDate,
-                        start: e.startTime ?? 0
-                    }));
-                finish();
-            }, finish);
-        }, () => loading = false);
+                return;
+            }
+            const day = d => d ? Number(String(d).replace(/-/g, "")) : 0;
+            remoteHomework = items.filter(i => i.kind === "homework").map(i => ({
+                id: String(i.id),
+                subject: i.subject ?? "",
+                text: (i.title ?? "").trim(),
+                due: day(i.day),
+                completed: !!i.done
+            })).sort((a, b) => (a.due || 99999999) - (b.due || 99999999));
+            remoteExams = items.filter(i => (i.kind === "exam" || i.kind === "classwork") && i.day).map(i => ({
+                key: String(i.id),
+                subject: i.subject ?? "",
+                name: (i.title ?? "").trim(),
+                // Its first line: the rest is more than the list has room for.
+                text: (i.body ?? "").trim().split("\n")[0].trim(),
+                date: day(i.day)
+            })).sort((a, b) => a.date - b.date);
+            examsLoaded = true;
+            finish();
+        }, finish);
     }
 
     // Lessons with the same details, one right after the other (up to a break of
-    // Config.webuntis.mergeGap minutes), become one long lesson, even when other lessons
-    // overlap them (a cancelled double lesson and its replacement).
+    // Config.school.mergeGap minutes), become one long lesson, even when other lessons
+    // overlap them (a cancelled double lesson and its replacement). The API's lessons have
+    // their times in UTC; these are in local time.
     function merge(raw: var): var {
-        const names = (list, field) => (list ?? []).map(x => x[field] || x.name || "").filter(x => x);
+        const hhmm = iso => {
+            const d = new Date(iso);
+            return d.getHours() * 100 + d.getMinutes();
+        };
         const all = raw.map(l => ({
-            date: l.date,
-            start: l.startTime,
-            end: l.endTime,
-            subject: names(l.su, "longname").join(", ") || l.lstext || l.activityType || "Lesson",
-            teachers: names(l.te, "name").join(", "),
-            rooms: names(l.ro, "name").join(", "),
-            text: [l.substText, l.lstext, l.info].filter(x => x).join(" · "),
-            cancelled: l.code === "cancelled" || (l.ro ?? []).some(r => root.cancelledRooms.includes(String(r.name ?? "").toLowerCase())),
-            changed: l.code === "irregular"
+            date: Number(String(l.day).replace(/-/g, "")),
+            start: hhmm(l.start),
+            end: hhmm(l.end),
+            subject: l.subjectName || l.subject || "Lesson",
+            teachers: l.teacher ?? "",
+            rooms: l.room ?? "",
+            text: l.info ?? "",
+            cancelled: !!l.cancelled || String(l.room ?? "").split(/\s*,\s*/).some(r => root.cancelledRooms.includes(r.toLowerCase())),
+            changed: false
         })).sort((a, b) => a.date - b.date || a.start - b.start);
         const key = l => [l.subject, l.teachers, l.rooms, l.text, l.cancelled, l.changed].join("\u0001");
         const out = [];
         for (const l of all) {
-            const prev = out.slice().reverse().find(p => p.date === l.date && key(p) === key(l) && minutes(l.start) - minutes(p.end) <= Config.webuntis.mergeGap);
+            const prev = out.slice().reverse().find(p => p.date === l.date && key(p) === key(l) && minutes(l.start) - minutes(p.end) <= Config.school.mergeGap);
             if (prev)
                 prev.end = Math.max(prev.end, l.end);
             else
@@ -460,14 +439,14 @@ Singleton {
     }
 
     // Compares fetched lessons of start..end with those last seen, notifies about the days
-    // that changed and remembers the new ones. Only days from today to Config.webuntis.days
+    // that changed and remembers the new ones. Only days from today to Config.school.days
     // ahead are kept; a day not seen before (just come into range) isn't notified about.
     function noteChanges(fetched: var, start: int, end: int): void {
         if (!seenLoaded) {
             seenPending = [...seenPending, { lessons: fetched, start, end }];
             return;
         }
-        const last = addDays(today, Config.webuntis.days);
+        const last = addDays(today, Config.school.days);
         const next = {};
         for (const d in seen)
             if (Number(d) >= today)
@@ -478,7 +457,7 @@ Singleton {
             if (seen[d]) {
                 const lines = describeChanges(seen[d], now, d);
                 if (lines.length)
-                    Quickshell.execDetached(["notify-send", "-a", "WebUntis", "-i", "x-office-calendar", `Timetable changed: ${dayName(d)}`, lines.join("\n")]);
+                    Quickshell.execDetached(["notify-send", "-a", "School", "-i", "x-office-calendar", `Timetable changed: ${dayName(d)}`, lines.join("\n")]);
             }
             next[d] = now;
         }
@@ -545,100 +524,63 @@ Singleton {
         seenPending = [];
     }
 
-    function quote(s: string): string {
-        return `"${String(s).replace(/(["\\])/g, "\\$1")}"`;
-    }
-
-    function rpc(cookie: string, method: string, params: var, done: var, failed: var): void {
-        const body = JSON.stringify({ id: method, method, params, jsonrpc: "2.0" });
-        const lines = [`url = ${quote(`${url}/WebUntis/jsonrpc.do?school=${encodeURIComponent(root.school)}`)}`, `header = "Content-Type: application/json"`, `data = ${quote(body)}`];
-        if (cookie)
-            lines.push(`cookie = ${quote(cookie)}`);
-        curl(lines, res => {
-            if (res?.error) {
-                error = res.error.code === -8504 ? "Wrong WebUntis username or password" : res.error.message || "WebUntis request failed";
-                failed?.();
-            } else if (res && "result" in res) {
+    // Calls klas's API (/api/v1 + path): done(the JSON reply) on success, else error is set
+    // and failed() called.
+    function api(method: string, path: string, done: var, failed: var): void {
+        const base = url;
+        const xhr = new XMLHttpRequest();
+        xhr.onreadystatechange = () => {
+            if (xhr.readyState !== XMLHttpRequest.DONE)
+                return;
+            let res = null;
+            try {
+                res = JSON.parse(xhr.responseText);
+            } catch (e) {}
+            if (xhr.status >= 200 && xhr.status < 300 && res !== null) {
                 error = "";
-                done(res.result);
-            } else {
-                error = "Unexpected answer from WebUntis";
-                failed?.();
+                done(res);
+                return;
             }
-        }, failed);
-    }
-
-    function rest(cookie: string, path: string, done: var, failed: var): void {
-        curl([`url = ${quote(url + path)}`, `cookie = ${quote(cookie)}`], done, failed);
-    }
-
-    function curl(lines: var, done: var, failed: var): void {
-        request.createObject(root, { config: lines.join("\n") + "\n", done, failed: failed ?? (() => {}) });
-    }
-
-    Component {
-        id: request
-
-        Process {
-            id: proc
-
-            required property string config
-            required property var done
-            required property var failed
-
-            command: ["curl", "-sS", "--compressed", "--max-time", "20", "-K", "-"]
-            stdinEnabled: true
-            running: true
-
-            onStarted: {
-                write(config);
-                stdinEnabled = false;
-            }
-
-            stdout: StdioCollector {
-                onStreamFinished: {
-                    let res = null;
-                    try {
-                        res = JSON.parse(text);
-                    } catch (e) {}
-                    if (res !== null) {
-                        proc.done(res);
-                    } else {
-                        root.error = errors.text.trim().replace(/^curl: \(\d+\) /, "") || "Can't reach WebUntis";
-                        proc.failed();
-                    }
-                }
-            }
-
-            stderr: StdioCollector {
-                id: errors
-            }
-
-            onExited: destroy()
-        }
+            if (xhr.status === 0)
+                error = `Can't reach ${base}`;
+            else if (xhr.status === 401)
+                error = `klas doesn't take the token: ${res?.error ?? "401"}`;
+            else if (res?.error)
+                error = res.error;
+            // A web page rather than the API's JSON ("url" not the web app's address, say).
+            else if (res === null && xhr.responseText.trim())
+                error = `${base} answers with a web page, not klas's API`;
+            else
+                error = `klas answered ${xhr.status}`;
+            failed?.();
+        };
+        xhr.open(method, `${base}/api/v1${path}`);
+        xhr.timeout = 20000;
+        xhr.setRequestHeader("Authorization", `Bearer ${token}`);
+        xhr.send();
     }
 
     // Local homework file. One entry per line, "[ ]" to do and "[x]" done:
     //   [ ] 2026-11-21 | Englisch | S. 42 Nr. 3
     // Date and subject may be empty ("[ ] - | | text"), or left out for plain "[ ] text".
-    // "[x] untis:<id>" ticks off a WebUntis homework; anything after the id is a reminder.
-    // Exams have the learning progress in the brackets, own ones the same fields as homework:
+    // Exams have the learning progress in the brackets, own ones the same fields as homework,
+    // the class's their id (anything after it is a reminder):
     //   [exam 40%] 2026-12-03 | Mathematik | Kurvendiskussion
-    //   [exam 60%] untis:<key>
+    //   [exam 60%] klas:<id>
+    // Lines left from WebUntis ("untis:<id>") are dropped.
     function parseHomework(text: string): void {
         const local = [];
-        const marks = {};
         const exams = [];
         const progress = {};
         for (const line of text.split("\n")) {
             const x = line.match(/^\s*\[exam(?:\s+(\d+)%?)?\]\s?(.*)$/i);
             if (x) {
                 const p = Math.max(0, Math.min(100, Number(x[1] ?? 0)));
-                const remote = x[2].match(/^untis:(\S+)/);
+                const remote = x[2].match(/^klas:(\S+)/);
                 const parts = x[2].match(/^\s*(\d{4}-\d{2}-\d{2})\s*\|\s*(.*?)\s*\|\s*(.*)$/);
                 if (remote)
                     progress[remote[1]] = p;
-                else if (parts)
+                else if (parts && !/^untis:/.test(x[2]))
                     exams.push({ date: Number(parts[1].replace(/-/g, "")), subject: parts[2], text: parts[3].trim(), progress: p });
                 continue;
             }
@@ -646,35 +588,26 @@ Singleton {
             if (!m)
                 continue;
             const done = m[1] !== " ";
-            const remote = m[2].match(/^untis:(\S+)/);
-            if (remote) {
-                if (done)
-                    marks[remote[1]] = true;
-            } else if (m[2].trim()) {
+            if (m[2].trim() && !/^untis:/.test(m[2])) {
                 const parts = m[2].match(/^\s*(\d{4}-\d{2}-\d{2}|-)?\s*\|\s*(.*?)\s*\|\s*(.*)$/);
                 const due = parts?.[1] && parts[1] !== "-" ? Number(parts[1].replace(/-/g, "")) : 0;
                 local.push(parts ? { text: parts[3].trim(), subject: parts[2], due, done } : { text: m[2].trim(), subject: "", due: 0, done });
             }
         }
         localHomework = local;
-        ticked = marks;
         localExams = exams;
         examProgress = progress;
     }
 
     function saveHomework(): void {
-        const lines = ["# moqs homework. One per line, \"[ ]\" to do and \"[x]\" done: \"[ ] 2026-11-21 | Englisch | S. 42 Nr. 3\".", "# \"[x] untis:<id>\" ticks off a WebUntis homework.", "# Exams with how far the learning is: \"[exam 40%] 2026-12-03 | Mathematik | Kurvendiskussion\", \"[exam 40%] untis:<key>\".", ...localHomework.map(h => `[${h.done ? "x" : " "}] ${h.due ? isoDate(h.due) : "-"} | ${h.subject.replace(/\|/g, "/")} | ${h.text}`)];
-        for (const id of Object.keys(ticked)) {
-            const h = remoteHomework.find(r => r.id === id);
-            lines.push(`[x] untis:${id}${h ? `  ${[h.subject, h.text].filter(x => x).join(": ").replace(/\s+/g, " ").slice(0, 80)}` : ""}`);
-        }
+        const lines = ["# moqs homework. One per line, \"[ ]\" to do and \"[x]\" done: \"[ ] 2026-11-21 | Englisch | S. 42 Nr. 3\".", "# Exams with how far the learning is: \"[exam 40%] 2026-12-03 | Mathematik | Kurvendiskussion\", \"[exam 40%] klas:<id>\" for the class's.", ...localHomework.map(h => `[${h.done ? "x" : " "}] ${h.due ? isoDate(h.due) : "-"} | ${h.subject.replace(/\|/g, "/")} | ${h.text}`)];
         for (const e of localExams)
             lines.push(`[exam ${e.progress}%] ${isoDate(e.date)} | ${e.subject.replace(/\|/g, "/")} | ${e.text}`);
         for (const key of Object.keys(examProgress)) {
             const e = remoteExams.find(r => r.key === key);
-            // Exams that have passed drop out once WebUntis no longer lists them.
-            if (e || Number(key.slice(0, 8)) >= today || !/^\d{8}:/.test(key))
-                lines.push(`[exam ${examProgress[key]}%] untis:${key}${e ? `  ${[longName(e.subject), e.name].filter(x => x).join(": ")}` : ""}`);
+            // Exams that have passed (or were deleted) drop out once klas no longer lists them.
+            if (e || !examsLoaded)
+                lines.push(`[exam ${examProgress[key]}%] klas:${key}${e ? `  ${[longName(e.subject), e.name].filter(x => x).join(": ")}` : ""}`);
         }
         homeworkFile.setText(lines.join("\n") + "\n");
     }
@@ -720,18 +653,17 @@ Singleton {
     function toggle(entry: var): void {
         if (entry.local) {
             localHomework = localHomework.map((h, i) => i === entry.index ? Object.assign({}, h, { done: !h.done }) : h);
-        } else if (!entry.locked) {
-            const t = Object.assign({}, ticked);
-            if (t[entry.id])
-                delete t[entry.id];
-            else
-                t[entry.id] = true;
-            ticked = t;
+            saveHomework();
+        } else {
+            // Ticked on the site, for you alone: shown at once, undone if klas refuses.
+            const set = done => remoteHomework = remoteHomework.map(h => h.id === entry.id ? Object.assign({}, h, { completed: done }) : h);
+            const done = !entry.done;
+            set(done);
+            api(done ? "PUT" : "DELETE", `/items/${encodeURIComponent(entry.id)}/done`, () => {}, () => set(!done));
         }
-        saveHomework();
     }
 
-    onConfiguredChanged: if (configured) refresh()
+    onTokenChanged: if (token) refresh()
     Component.onCompleted: Quickshell.execDetached(["mkdir", "-p", seenPath.replace(/\/[^\/]*$/, "")])
     onHomeworkPathChanged: Quickshell.execDetached(["mkdir", "-p", homeworkPath.replace(/\/[^\/]*$/, "")])
 
@@ -743,9 +675,9 @@ Singleton {
             const day = root.today;
             root.now = new Date();
             // A new day needs a new timetable.
-            if (root.today !== day || Date.now() - root.lastRefresh > Config.webuntis.refresh * 60 * 1000)
+            if (root.today !== day || Date.now() - root.lastRefresh > Config.school.refresh * 60 * 1000)
                 root.refresh();
-            else if (Date.now() - root.lastCheck > Config.webuntis.changeCheck * 60 * 1000 - 5000)
+            else if (Date.now() - root.lastCheck > Config.school.changeCheck * 60 * 1000 - 5000)
                 root.checkChanges();
         }
     }
@@ -774,29 +706,8 @@ Singleton {
         onLoadFailed: root.seenReady()
     }
 
-    Secret {
-        id: urlSecret
-
-        what: "the WebUntis URL"
-        path: settings.urlFile
-    }
-
-    Secret {
-        id: schoolSecret
-
-        what: "the WebUntis school"
-        path: settings.schoolFile
-    }
-
-    Secret {
-        id: usernameSecret
-
-        what: "the WebUntis username"
-        path: settings.usernameFile
-    }
-
     FileView {
-        path: Quickshell.shellPath("webuntis.json")
+        path: Quickshell.shellPath("school.json")
         watchChanges: true
         printErrors: false
         onFileChanged: reload()
@@ -805,32 +716,27 @@ Singleton {
             id: settings
 
             property string url
-            property string urlFile
-            property string school
-            property string schoolFile
-            property string username
-            property string usernameFile
-            property string password
-            property string passwordCommand
+            property string token
+            property string tokenCommand
             property string homeworkFile
             property var cancelledRooms: []
             property var subjects: []
 
             // Set the command here: a binding on it would update only after this handler runs.
-            onPasswordCommandChanged: {
-                if (!passwordCommand)
+            onTokenCommandChanged: {
+                if (!tokenCommand)
                     return;
-                passwordProc.command = ["sh", "-c", passwordCommand];
-                passwordProc.running = true;
+                tokenProc.command = ["sh", "-c", tokenCommand];
+                tokenProc.running = true;
             }
         }
     }
 
     Process {
-        id: passwordProc
+        id: tokenProc
 
         stdout: StdioCollector {
-            onStreamFinished: root.commandPassword = text.split("\n")[0]
+            onStreamFinished: root.commandToken = text.split("\n")[0]
         }
 
         stderr: StdioCollector {

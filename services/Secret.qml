@@ -6,7 +6,7 @@ import Quickshell.Io
 FileView {
     id: root
 
-    // What it's for, in failure messages: "the WebUntis URL".
+    // What it's for, in failure messages: "the Navidrome URL".
     property string what
     property string value
     property string failure

@@ -4,27 +4,27 @@ import qs.config
 import qs.services
 import qs.modules
 
-// Homework, your own and WebUntis's, by due date and coloured by how soon it's due. Everything
-// can be ticked off; ticks and own entries live in a local text file. New entries need a
-// subject and a date, both picked out of the typed text (see WebUntis.parseEntry). Below,
-// a smaller list of exams, WebUntis's and your own ("exam: …" in the same field), each with
-// a slider for how far the learning is.
+// Homework, your own and the class's (from klas.tilt.mn), by due date and coloured by how soon
+// it's due. Everything can be ticked off: the class's homework there, for you alone; own
+// entries live in a local text file. New entries need a subject and a date, both picked out of
+// the typed text (see School.parseEntry). Below, a smaller list of exams, the class's and your
+// own ("exam: …" in the same field), each with a slider for how far the learning is.
 Card {
     id: root
 
     readonly property var colours: ({ late: Config.colours.red, soon: Config.colours.orange, near: Config.colours.yellow })
 
     function dueColour(due: int): color {
-        return colours[WebUntis.urgency(due)] ?? Config.colours.subtext;
+        return colours[School.urgency(due)] ?? Config.colours.subtext;
     }
 
     function examColour(date: int): color {
-        return colours[WebUntis.examUrgency(date)] ?? Config.colours.subtext;
+        return colours[School.examUrgency(date)] ?? Config.colours.subtext;
     }
 
     title: "Homework"
     note: {
-        const open = WebUntis.homework.filter(h => !h.done).length;
+        const open = School.homework.filter(h => !h.done).length;
         return open ? `${open} open` : "";
     }
 
@@ -73,7 +73,7 @@ Card {
                 clip: true
 
                 onAccepted: {
-                    if (WebUntis.addHomework(text))
+                    if (School.addHomework(text))
                         text = "";
                 }
                 Keys.onEscapePressed: text = ""
@@ -92,8 +92,8 @@ Card {
         ColumnLayout {
             id: preview
 
-            readonly property var entry: WebUntis.parseEntry(input.text)
-            readonly property string names: WebUntis.subjects.map(s => s.name).slice(0, 4).join(", ")
+            readonly property var entry: School.parseEntry(input.text)
+            readonly property string names: School.subjects.map(s => s.name).slice(0, 4).join(", ")
 
             Layout.fillWidth: true
             Layout.leftMargin: 12
@@ -137,7 +137,7 @@ Card {
 
                 Text {
                     Layout.fillWidth: true
-                    text: preview.entry.due ? WebUntis.dayName(preview.entry.due) + (preview.entry.guessed ? " (next lesson)" : "") : "Date?"
+                    text: preview.entry.due ? School.dayName(preview.entry.due) + (preview.entry.guessed ? " (next lesson)" : "") : "Date?"
                     elide: Text.ElideRight
                     color: !preview.entry.due ? Config.colours.red : preview.entry.exam ? root.examColour(preview.entry.due) : root.dueColour(preview.entry.due)
                     font.family: Config.font.family
@@ -168,7 +168,7 @@ Card {
                 width: parent.width
                 horizontalAlignment: Text.AlignHCenter
                 wrapMode: Text.Wrap
-                text: WebUntis.loading ? "Loading…" : "Nothing to do"
+                text: School.loading ? "Loading…" : "Nothing to do"
                 color: Config.colours.subtext
                 font.family: Config.font.family
                 font.pointSize: Config.font.small
@@ -185,7 +185,7 @@ Card {
                 clip: true
                 spacing: 4
                 boundsBehavior: Flickable.StopAtBounds
-                model: WebUntis.homework
+                model: School.homework
 
                 delegate: Rectangle {
                     id: entry
@@ -209,7 +209,7 @@ Card {
                         width: 3
                         height: parent.height - 14
                         radius: Config.radius(1.5)
-                        visible: !entry.modelData.done && WebUntis.urgency(entry.modelData.due) !== ""
+                        visible: !entry.modelData.done && School.urgency(entry.modelData.due) !== ""
                         color: root.dueColour(entry.modelData.due)
                     }
 
@@ -219,7 +219,7 @@ Card {
                         anchors.fill: parent
                         hoverEnabled: true
                         cursorShape: entry.modelData.locked ? Qt.ArrowCursor : Qt.PointingHandCursor
-                        onClicked: WebUntis.toggle(entry.modelData)
+                        onClicked: School.toggle(entry.modelData)
                     }
 
                     RowLayout {
@@ -274,7 +274,7 @@ Card {
 
                                 Text {
                                     visible: entry.modelData.due !== 0
-                                    text: WebUntis.dayName(entry.modelData.due)
+                                    text: School.dayName(entry.modelData.due)
                                     color: entry.modelData.done ? Config.colours.subtext : root.dueColour(entry.modelData.due)
                                     font.family: Config.font.family
                                     font.pointSize: Config.font.small
@@ -310,7 +310,7 @@ Card {
                                 anchors.margins: -6
                                 hoverEnabled: true
                                 cursorShape: Qt.PointingHandCursor
-                                onClicked: WebUntis.removeHomework(entry.modelData.index)
+                                onClicked: School.removeHomework(entry.modelData.index)
                             }
                         }
                     }
@@ -322,7 +322,7 @@ Card {
         // edge. Two show, the rest scroll.
         ColumnLayout {
             Layout.fillWidth: true
-            visible: WebUntis.exams.length > 0
+            visible: School.exams.length > 0
             spacing: 4
 
             RowLayout {
@@ -361,7 +361,7 @@ Card {
                 clip: true
                 spacing: 4
                 boundsBehavior: Flickable.StopAtBounds
-                model: WebUntis.exams
+                model: School.exams
 
                 delegate: Rectangle {
                     id: exam
@@ -386,7 +386,7 @@ Card {
                         width: 3
                         height: parent.height - 14
                         radius: Config.radius(1.5)
-                        visible: WebUntis.examUrgency(exam.modelData.date) !== "" && !exam.ready
+                        visible: School.examUrgency(exam.modelData.date) !== "" && !exam.ready
                         color: root.examColour(exam.modelData.date)
                     }
 
@@ -427,7 +427,7 @@ Card {
 
                         // The date itself while pointed at.
                         Text {
-                            text: dateHover.hovered ? WebUntis.dayName(exam.modelData.date) : WebUntis.countdown(exam.modelData.date)
+                            text: dateHover.hovered ? School.dayName(exam.modelData.date) : School.countdown(exam.modelData.date)
                             color: root.examColour(exam.modelData.date)
                             font.family: Config.font.family
                             font.pointSize: Config.font.small
@@ -452,7 +452,7 @@ Card {
                                 anchors.margins: -6
                                 hoverEnabled: true
                                 cursorShape: Qt.PointingHandCursor
-                                onClicked: WebUntis.removeExam(exam.modelData.index)
+                                onClicked: School.removeExam(exam.modelData.index)
                             }
                         }
                     }
@@ -467,7 +467,7 @@ Card {
                         anchors.rightMargin: 12
                         anchors.bottomMargin: 3
                         value: exam.modelData.progress
-                        onCommitted: v => WebUntis.setExamProgress(exam.modelData, v)
+                        onCommitted: v => School.setExamProgress(exam.modelData, v)
                     }
                 }
             }

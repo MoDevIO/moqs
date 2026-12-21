@@ -116,7 +116,7 @@ Singleton {
         readonly property int spacing: 8
     }
 
-    readonly property QtObject webuntis: QtObject {
+    readonly property QtObject school: QtObject {
         // Days ahead fetched to find the next school day, and homework looked at.
         readonly property int days: 14
         // Days ahead exams are looked for.

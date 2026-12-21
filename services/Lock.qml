@@ -49,7 +49,7 @@ Singleton {
         emergencyReady = false;
         gate.stop();
         Weather.refreshIfStale();
-        WebUntis.refreshIfStale();
+        School.refreshIfStale();
         if (now) {
             closeTimer.stop();
             locked = true;

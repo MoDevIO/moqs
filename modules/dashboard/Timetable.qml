@@ -4,26 +4,26 @@ import qs.config
 import qs.services
 import qs.modules
 
-// Today's lessons from WebUntis until the last one is over, then the next school day's.
+// Today's lessons from the class dashboard (klas.tilt.mn) until the last one is over, then the next school day's.
 // The arrows browse other days; reopening the dashboard goes back. A book marks lessons
 // with homework due; pointing at one shows what it is in place of teacher and room.
 Card {
     id: root
 
     title: "Timetable"
-    note: WebUntis.dayName(WebUntis.viewDate)
+    note: School.dayName(School.viewDate)
 
     accessory: Row {
         spacing: 2
 
         IconButton {
             icon: "\u{F0141}"
-            onClicked: WebUntis.step(-1)
+            onClicked: School.step(-1)
         }
 
         IconButton {
             icon: "\u{F0142}"
-            onClicked: WebUntis.step(1)
+            onClicked: School.step(1)
         }
     }
 
@@ -34,13 +34,13 @@ Card {
         horizontalAlignment: Text.AlignHCenter
         wrapMode: Text.Wrap
         text: {
-            if (!WebUntis.configured)
-                return WebUntis.secretError || "Set up webuntis.json";
-            if (WebUntis.error)
-                return WebUntis.error;
-            if (WebUntis.loading || (WebUntis.selectedDate && !WebUntis.loaded[WebUntis.selectedDate]))
+            if (!School.configured)
+                return School.secretError || "Set up school.json (an API token for klas.tilt.mn)";
+            if (School.error)
+                return School.error;
+            if (School.loading || (School.selectedDate && !School.loaded[School.selectedDate]))
                 return "Loading…";
-            return WebUntis.selectedDate ? "No lessons" : `No lessons in the next ${Config.webuntis.days} days`;
+            return School.selectedDate ? "No lessons" : `No lessons in the next ${Config.school.days} days`;
         }
         color: Config.colours.subtext
         font.family: Config.font.family
@@ -58,7 +58,7 @@ Card {
         clip: true
         spacing: 4
         boundsBehavior: Flickable.StopAtBounds
-        model: WebUntis.shownRows
+        model: School.shownRows
 
         // One row per start and end time; lessons sharing both sit side by side.
         delegate: Row {
@@ -79,10 +79,10 @@ Card {
                     id: lesson
 
                     required property var modelData
-                    readonly property bool current: modelData.date === WebUntis.today && WebUntis.time >= modelData.start && WebUntis.time < modelData.end && !modelData.cancelled
+                    readonly property bool current: modelData.date === School.today && School.time >= modelData.start && School.time < modelData.end && !modelData.cancelled
                     readonly property color fg: current ? Config.colours.activeText : modelData.cancelled ? Config.colours.red : Config.colours.text
                     readonly property color dim: current ? Qt.alpha(Config.colours.activeText, 0.6) : Config.colours.subtext
-                    readonly property var homework: modelData.cancelled ? [] : WebUntis.homeworkFor(modelData)
+                    readonly property var homework: modelData.cancelled ? [] : School.homeworkFor(modelData)
 
                     width: (lessonRow.width - lessonRow.spacing * (lessonRow.modelData.length - 1)) / lessonRow.modelData.length
                     height: lessonRow.tallest
@@ -104,14 +104,14 @@ Card {
                             spacing: 0
 
                             Text {
-                                text: WebUntis.clock(lesson.modelData.start)
+                                text: School.clock(lesson.modelData.start)
                                 color: lesson.fg
                                 font.family: Config.font.family
                                 font.pointSize: Config.font.small
                             }
 
                             Text {
-                                text: WebUntis.clock(lesson.modelData.end)
+                                text: School.clock(lesson.modelData.end)
                                 color: lesson.dim
                                 font.family: Config.font.family
                                 font.pointSize: Config.font.small
