@@ -9,7 +9,8 @@ import qs.config
 // Screenshots and screen recordings, from the control centre's Capture tile. What to take is
 // picked on CaptureSelect, a dimmed layer over the focused screen: a click takes the window
 // under the pointer, a drag a region, Space the whole screen. A screenshot (grim) is copied
-// and saved to Config.capture.dir; a recording (wf-recorder) is saved there as an mp4 when
+// and saved to Config.capture.dir, with Shift held while picking after drawing on it
+// (CaptureAnnotate); a recording (wf-recorder) is saved there as an mp4 when
 // stopped. Text (tesseract, in Settings.ocrLanguages, those of them installed) is read from
 // a screenshot taken at twice the size, which it reads better, and copied. Over IPC:
 //   qs ipc call capture screenshot pick     (also screen, window: the active one)
@@ -99,23 +100,33 @@ grim -s 2 -g "$1" - | tesseract stdin stdout -l "\${langs:-eng}" 2>/dev/null`, "
     }
 
     function pick(purpose: string): void {
+        // Not over a screenshot being drawn on, unless its screen is gone.
+        if (annotating) {
+            if (Quickshell.screens.some(s => s.name === annotating.screen))
+                return;
+            discardAnnotation();
+        }
         Hyprland.refreshToplevels();
         selectFor = purpose;
         selectScreen = Hyprland.focusedMonitor?.name ?? "";
         selecting = true;
     }
 
-    // From CaptureSelect: the geometry picked, or "" for none.
-    function picked(g: string): void {
+    // From CaptureSelect: the geometry picked, or "" for none, on which screen, and whether
+    // to draw on the screenshot before it's saved.
+    function picked(g: string, screen: string, annotate: bool): void {
         selecting = false;
         if (!g)
             return;
         pending = g;
+        pendingScreen = annotate && selectFor === "screenshot" ? screen : "";
         // Once the dimmed layer is off the screen.
         afterSelect.restart();
     }
 
     property string pending
+    // The screen to draw on the screenshot on, or "" to save it as it is.
+    property string pendingScreen
 
     Timer {
         id: afterSelect
@@ -126,6 +137,8 @@ grim -s 2 -g "$1" - | tesseract stdin stdout -l "\${langs:-eng}" 2>/dev/null`, "
                 root.startRecording(root.pending);
             else if (root.selectFor === "text")
                 root.read(root.pending);
+            else if (root.pendingScreen)
+                root.takeForAnnotation(root.pending, root.pendingScreen);
             else
                 root.take(root.pending);
         }
@@ -138,6 +151,54 @@ grim -s 2 -g "$1" - | tesseract stdin stdout -l "\${langs:-eng}" 2>/dev/null`, "
         shot.file = file;
         shot.command = ["sh", "-c", 'mkdir -p "$1" && grim -g "$3" "$2" && wl-copy --type image/png < "$2"', "sh", dir, file, g];
         shot.running = true;
+    }
+
+    // The screenshot being drawn on, on CaptureAnnotate: { file, screen, x, y, w, h }, the
+    // place in the layout; the file is a temporary one.
+    property var annotating: null
+
+    function takeForAnnotation(g: string, screen: string): void {
+        if (!g || draft.running || annotating)
+            return;
+        const [x, y, w, h] = g.split(/[ ,x]/).map(Number);
+        const file = `${Quickshell.env("XDG_RUNTIME_DIR") || "/tmp"}/moqs-annotate-${Date.now()}.png`;
+        draft.taken = { file: file, screen: screen, x: x, y: y, w: w, h: h };
+        draft.command = ["grim", "-g", g, file];
+        draft.running = true;
+    }
+
+    function discardAnnotation(): void {
+        if (annotating)
+            Quickshell.execDetached(["rm", "-f", annotating.file]);
+        annotating = null;
+    }
+
+    // From CaptureAnnotate: the picture drawn on (an ItemGrabResult), or null if nothing was
+    // drawn. Copied and saved as any screenshot.
+    function annotated(result: var): void {
+        const from = annotating?.file;
+        if (!from)
+            return;
+        // Written over the temporary file, which the command then moves into place.
+        const written = !result || result.saveToFile(from);
+        annotating = null;
+        const file = `${dir}/Screenshot_${stamp()}.png`;
+        shot.file = file;
+        shot.command = written ? ["sh", "-c", 'mkdir -p "$1" && mv "$3" "$2" && wl-copy --type image/png < "$2"', "sh", dir, file, from] : ["false"];
+        shot.running = true;
+    }
+
+    Process {
+        id: draft
+
+        property var taken
+
+        onExited: code => {
+            if (code === 0)
+                root.annotating = taken;
+            else
+                Quickshell.execDetached(["notify-send", "-a", "Screenshot", "-i", "dialog-error", "Couldn't take the screenshot"]);
+        }
     }
 
     function startRecording(g: string): void {

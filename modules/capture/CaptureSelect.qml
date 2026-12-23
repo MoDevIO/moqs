@@ -7,7 +7,8 @@ import qs.services
 
 // Picks what to capture (Capture.pick), over the focused screen dimmed: the window under the
 // pointer lights up and a click takes it; a drag takes a region; Space or Enter the whole
-// screen; Escape or a right click gives up.
+// screen; Escape or a right click gives up. With Shift held a screenshot isn't saved yet but
+// drawn on first (CaptureAnnotate).
 Variants {
     model: Quickshell.screens
 
@@ -39,10 +40,10 @@ Variants {
         }
         readonly property var selection: dragging ? region : hovered
 
-        function finish(r: var): void {
+        function finish(r: var, annotate: bool): void {
             dragging = false;
             region = null;
-            Capture.picked(r ? Capture.geometry(r.x + ox, r.y + oy, r.w, r.h) : "");
+            Capture.picked(r ? Capture.geometry(r.x + ox, r.y + oy, r.w, r.h) : "", modelData.name, annotate);
         }
 
         screen: modelData
@@ -72,10 +73,14 @@ Variants {
             anchors.fill: parent
             focus: true
 
-            Keys.onEscapePressed: win.finish(null)
-            Keys.onSpacePressed: win.finish({ x: 0, y: 0, w: win.width, h: win.height })
-            Keys.onReturnPressed: win.finish({ x: 0, y: 0, w: win.width, h: win.height })
-            Keys.onEnterPressed: win.finish({ x: 0, y: 0, w: win.width, h: win.height })
+            function whole(event: var): void {
+                win.finish({ x: 0, y: 0, w: win.width, h: win.height }, (event.modifiers & Qt.ShiftModifier) !== 0);
+            }
+
+            Keys.onEscapePressed: win.finish(null, false)
+            Keys.onSpacePressed: event => whole(event)
+            Keys.onReturnPressed: event => whole(event)
+            Keys.onEnterPressed: event => whole(event)
         }
 
         // Dim everything but the selection.
@@ -169,7 +174,7 @@ Variants {
                 id: hint
 
                 anchors.centerIn: parent
-                text: `${({ record: "Record", text: "Copy text" })[Capture.selectFor] ?? "Screenshot"}: click a window · drag a region · Space for the screen · Esc cancels`
+                text: `${({ record: "Record", text: "Copy text" })[Capture.selectFor] ?? "Screenshot"}: click a window · drag a region · Space for the screen${Capture.selectFor === "screenshot" ? " · hold Shift to draw on it" : ""} · Esc cancels`
                 color: Config.colours.subtext
                 font.family: Config.font.family
                 font.pointSize: Config.font.small
@@ -186,7 +191,7 @@ Variants {
 
             onPressed: event => {
                 if (event.button === Qt.RightButton) {
-                    win.finish(null);
+                    win.finish(null, false);
                     return;
                 }
                 win.sx = event.x;
@@ -203,11 +208,12 @@ Variants {
             onReleased: event => {
                 if (event.button !== Qt.LeftButton)
                     return;
+                const annotate = (event.modifiers & Qt.ShiftModifier) !== 0;
                 if (win.dragging)
-                    win.finish(win.region.w >= 2 && win.region.h >= 2 ? win.region : null);
+                    win.finish(win.region.w >= 2 && win.region.h >= 2 ? win.region : null, annotate);
                 else
                     // A click: the window under it, or the whole screen.
-                    win.finish(win.hovered ?? { x: 0, y: 0, w: win.width, h: win.height });
+                    win.finish(win.hovered ?? { x: 0, y: 0, w: win.width, h: win.height }, annotate);
             }
         }
     }

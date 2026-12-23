@@ -27,6 +27,9 @@ ShellRoot {
     // Picking what to screenshot or record.
     CaptureSelect {}
 
+    // Drawing on a screenshot picked with Shift held.
+    CaptureAnnotate {}
+
     // One shell at a time: two would each reserve the frame's space, doubling the margins.
     // The newest wins, so starting a copy (qs -p .) replaces the installed one and a rebuild
     // starting the service replaces the copy. Another moqs is known by this marker line:
