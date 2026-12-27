@@ -71,16 +71,17 @@ A minimal [Quickshell](https://quickshell.org) shell for Hyprland. Black frame a
 | Bottom centre | Dashboard: timetable, homework and exams from the class dashboard (klas.tilt.mn), weather, Home Assistant | Drag the bottom border up |
 
 - **Notifications:** action buttons, history in the notification centre, and timers that pause while hovered.
-- **AirDrop** (via [Owly](https://github.com/t4t5/owly)):
+- **AirDrop** (via [Owly](https://github.com/t4t5/owly)) and **[LocalSend](https://localsend.org)**, as one: AirDrop for Apple devices, LocalSend for Android, Windows and everything else on the same network that has the app.
   - Receive on/off.
   - Accept/decline prompts for incoming transfers.
   - A nearby-devices list. Clicking a device opens a drop zone; files dropped there get sent to it.
   - The name others see is the host name, unless `airdrop.name` (Nix option, or `airdrop.json`) sets another.
+  - LocalSend works without a Wi-Fi card Owly supports. Folders can be sent too, links go as text, and a received text comes as a notification to copy (or open, if it's a link). Devices that ask for a PIN aren't supported. `airdrop.localsend = false` turns it off.
 - **Wi-Fi:** connect and disconnect from the list, with a password field for new secured networks.
 - **Bluetooth:** connect, disconnect and pair.
 - **Clipboard history** (via [cliphist](https://github.com/sentriz/cliphist)): the shell records what you copy while it runs, text and images. The Clipboard tile lists it newest first with image thumbnails. Type to search, click or press Enter to copy an entry back, ↑/↓ to move, × to remove one, the bin to clear everything. Copies that password managers mark as sensitive aren't kept.
 - **Music:** search, album lists (new, random, most played), queueing a whole album from any track, seeking. Plays are reported back to Navidrome. The player shows up over MPRIS as "Navidrome", so `playerctl -p mpv` and media keys control it.
-- **Matrix:** room list with avatars and unread counts, conversations, sending with Markdown, older history on scroll. Invites show on top of the room list with Accept and Deny. Chips above the list narrow it to Discord, Signal, Telegram, WhatsApp or plain Matrix rooms. Rooms bridged from Discord, Signal, Telegram or WhatsApp get that network's icon on their avatar, going by their members' IDs (`@discord_…`, `@signalbot`, …). Right-click a room to rename it just for you: Enter saves, an empty name goes back to the room's own. These names are kept in `$XDG_STATE_HOME/moqs/matrix-names.json`.
+- **Matrix:** room list with avatars and unread counts, conversations, sending with Markdown, older history on scroll. Pointing at a message shows a reply button and a menu (`⋯`, or right-click the message): reactions, Reply, Copy (the text, or the picture), and for your own messages Edit and Delete, which asks once more. Replies show the message they answer; click it to go there. Esc gives up a reply or an edit. Invites show on top of the room list with Accept and Deny. Chips above the list narrow it to Discord, Signal, Telegram, WhatsApp or plain Matrix rooms. Rooms bridged from Discord, Signal, Telegram or WhatsApp get that network's icon on their avatar, going by their members' IDs (`@discord_…`, `@signalbot`, …). Right-click a room to rename it just for you: Enter saves, an empty name goes back to the room's own. These names are kept in `$XDG_STATE_HOME/moqs/matrix-names.json`.
 - **Timetable** (from the class dashboard, [klas.tilt.mn](https://klas.tilt.mn), through its API with your account's token): today's lessons until the last one is over, then the next day that has lessons. The lesson running now is highlighted, and cancelled lessons (by WebUntis or by a cancellation entered on the site) are marked. Back-to-back lessons with the same subject, teacher, room and notes show as one long lesson. Arrows in the header browse other school days; reopening the dashboard goes back. Cancelled lessons are red; lessons in rooms listed in `cancelledRooms` count as cancelled. The coming two weeks are checked every two minutes, and a notification lists what changed on a day (cancelled, added, moved, new room or teacher), also for changes made while the shell wasn't running.
 - **Homework:** the class's homework and your own, by due date: red when due today or overdue, orange for tomorrow, yellow within three days. Everything lives on the site: ticking homework off ticks it there, for you alone, so the web app shows it too. The pencil renames an entry (a new revision there, like "suggest an edit"); × deletes one you made; a lock marks those only you see. To add one, type its subject (a short name from `subjects`, the class's short name like `E` or `M`, or the full name), the task and optionally a date, e.g. `Eng S. 42 bis 21.11.`: subject and date are picked out and shown under the field before you press Enter. Dates can be `21.11.`, `21.11.2026`, `2026-11-21`, today/heute, tomorrow/morgen, übermorgen or a weekday; without one, the subject's next lesson sets it. It's made on the site, only for you; start the text with `!` to post it for the whole class (`! Eng S. 42 bis 21.11.`).
 - **Exams:** below the homework, a smaller list of upcoming exams from the class dashboard, with a countdown coloured by how close they are (red within two days, orange within a week, yellow within two weeks). Hover the countdown for the date. Each has a slider for how far your learning is: drag, click or scroll it, in steps of 5%. Add one by starting the homework field with `exam:`, e.g. `exam: M Kurvendiskussion 3.12.` (also on the site, only for you unless it starts with `!`). Rename and delete them as homework. The progress is kept here, in `$XDG_STATE_HOME/moqs/exam-progress.json`.
@@ -225,7 +226,8 @@ Other settings you'd rather keep out of the store too can come from files read a
 | `updates.host` | `null` | The `nixosConfigurations` name to build; the hostname without it |
 | `greeter.enable` | `false` | NixOS module only: the login screen through greetd (see [Login screen](#login-screen)) |
 | `greeter.package` | `pkgs.quickshell` | NixOS module only: the Quickshell it runs |
-| `airdrop.name` | `null` | Name others see for AirDrop; `null` means the host name |
+| `airdrop.name` | `null` | Name others see for AirDrop and LocalSend; `null` means the host name |
+| `airdrop.localsend` | `true` | LocalSend along with AirDrop; the NixOS module opens port 53317 (TCP and UDP) for it |
 | `navidrome.enable` | `false` | Configure the music panel |
 | `navidrome.url` | (none) | Navidrome server URL |
 | `navidrome.username` | (none) | Navidrome username |
@@ -325,6 +327,7 @@ screen doesn't take themes.
 - **Font:** the shell uses **JetBrainsMono Nerd Font** (`nerd-fonts.jetbrains-mono`) for text and icons.
 - **Other notification daemons:** swaync, mako or dunst would take the notification service from the shell, so disable them.
 - **AirDrop:** install [Owly](https://github.com/t4t5/owly) with its own NixOS module (`services.owly`). Your Wi-Fi card has to be one Owly supports; `owly doctor` tells you.
+- **LocalSend:** devices find each other and send over port 53317, TCP and UDP. The NixOS module opens it; with Home Manager alone, open it in your firewall.
 
 ## First-time setup for Matrix
 
@@ -372,8 +375,9 @@ qs -p ./shell.qml
 Without the Nix module, put the panel settings next to `shell.qml`. These files are gitignored:
 
 ```jsonc
-// airdrop.json: the name others see (default: the host name)
-{ "name": "Mo's Laptop" }
+// airdrop.json: the name others see (default: the host name), and whether to use LocalSend too
+// (default: true; its certificate is made with openssl, which has to be on PATH)
+{ "name": "Mo's Laptop", "localsend": true }
 
 // navidrome.json
 { "url": "https://music.example.com", "username": "me", "password": "…" }
@@ -421,7 +425,7 @@ Sizes, colours and fonts live in `config/Config.qml`.
 shell.qml        entry point: one frame per screen
 config/          Config singleton: sizes, colours, fonts
 modules/         Frame, bar, notifications, control centre, music, matrix, dashboard
-services/        Notifications, Owly, Navidrome, mpv player, Matrix, school (klas.tilt.mn), weather, Home Assistant, brightness, CPU/RAM
+services/        Notifications, Owly, LocalSend, Navidrome, mpv player, Matrix, school (klas.tilt.mn), weather, Home Assistant, brightness, CPU/RAM
 nix/             package, Home Manager and NixOS modules
 ```
 

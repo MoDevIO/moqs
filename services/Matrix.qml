@@ -36,6 +36,7 @@ Singleton {
     // Plain JS data, mutated in place; `version` bumps tell bindings to re-read it.
     property var rooms: ({}) // room_id -> { meta, timeline: [event rowid] }
     property var events: ({}) // rowid -> event
+    property var rowids: ({}) // event_id -> rowid
     property var names: ({}) // room_id -> { user_id -> display name }
     property var avatars: ({}) // room_id -> { user_id -> mxc:// avatar }
     // Lets plain image URLs past gomuks's auth; renewed by the backend every 30 minutes.
@@ -103,12 +104,13 @@ Singleton {
         return `${url}/_gomuks/media/${m[1]}/${m[2]}?${encrypted ? "encrypted=true&" : ""}image_auth=${encodeURIComponent(imageToken)}`;
     }
 
-    // { thumb, full, w, h } for images and stickers, else null.
+    // { thumb, full, mime, w, h } for images and stickers, else null.
     function image(evt: var): var {
         if (!evt || evt.redacted_by)
             return null;
         const type = evt.decrypted_type || evt.type;
         const c = evt.decrypted ?? evt.content ?? {};
+        const mime = c.info?.mimetype ?? "";
         if (type !== "m.sticker" && !(type === "m.room.message" && c.msgtype === "m.image"))
             return null;
         const full = mediaUrl(c.file?.url ?? c.url, !!c.file);
@@ -116,6 +118,8 @@ Singleton {
         const thumbUrl = c.info?.thumbnail_url;
         return {
             full,
+            // As the sender says; only a plain image type is passed on.
+            mime: /^image\/[\w.+-]+$/.test(mime) ? mime : "image/png",
             thumb: thumbFile ? mediaUrl(thumbFile.url, true) : thumbUrl ? mediaUrl(thumbUrl, false) : full,
             w: c.info?.w ?? 0,
             h: c.info?.h ?? 0
@@ -144,6 +148,74 @@ Singleton {
         }
     }
 
+    // The event with this ID, if it's been loaded.
+    function eventById(id: string): var {
+        return events[rowids[id]] ?? null;
+    }
+
+    // An event's m.relates_to; encrypted ones keep it outside the encrypted part.
+    function relation(evt: var): var {
+        return evt?.decrypted?.["m.relates_to"] ?? evt?.content?.["m.relates_to"] ?? null;
+    }
+
+    // The ID of the message this one replies to, or "". A thread's messages name the one
+    // before as a fallback for clients without threads; those aren't replies.
+    function replyId(evt: var): string {
+        const rel = relation(evt);
+        return !evt?.redacted_by && !rel?.is_falling_back && rel?.["m.in_reply_to"]?.event_id || "";
+    }
+
+    // Fetches a message that's quoted but too far back to be loaded; asked for once.
+    property var asked: ({})
+
+    function loadEvent(roomId: string, id: string): void {
+        if (asked[id] || eventById(id))
+            return;
+        asked[id] = true;
+        exec("get_event", { room_id: roomId, event_id: id }, evt => {
+            if (!evt?.rowid)
+                return;
+            addEvent(evt);
+            version++;
+        });
+    }
+
+    // Sent, and not deleted since: can be replied to and reacted to.
+    function actionable(evt: var): bool {
+        return !!evt?.event_id && !evt.event_id.startsWith("~") && !evt.redacted_by;
+    }
+
+    function canDelete(evt: var): bool {
+        return actionable(evt) && evt.sender === userId;
+    }
+
+    // Only plain text messages; an image's caption isn't.
+    function canEdit(evt: var): bool {
+        return canDelete(evt) && (evt.decrypted_type || evt.type) === "m.room.message" && content(evt).msgtype === "m.text";
+    }
+
+    // What to put in the field to edit a message: its Markdown as typed, if gomuks has it.
+    function editSource(evt: var): string {
+        return (events[evt.last_edit_rowid] ?? evt).local_content?.edit_source || text(evt);
+    }
+
+    function remove(roomId: string, evt: var): void {
+        exec("redact_event", { room_id: roomId, event_id: evt.event_id }, null);
+    }
+
+    // Copies a message's text, or its picture if it has one and no caption. wl-copy rather
+    // than Quickshell.clipboardText: the clipboard needs a focused window, which the panel
+    // often isn't.
+    function copy(evt: var): void {
+        const img = image(evt);
+        const words = img ? caption(evt) : text(evt);
+        if (words)
+            Quickshell.execDetached(["wl-copy", "--", words]);
+        else if (img?.full)
+            // Through a file, so a failed download leaves the clipboard alone.
+            Quickshell.execDetached(["sh", "-c", 'f=$(mktemp) && curl -sSfg --proto =http,https -o "$f" -- "$1" && wl-copy --type "$2" < "$f"; rm -f "$f"', "sh", img.full, img.mime]);
+    }
+
     function senderAvatar(roomId: string, userId: string): string {
         return mediaUrl(avatars[roomId]?.[userId] ?? "", false);
     }
@@ -162,6 +234,12 @@ Singleton {
         return names[roomId]?.[userId] || userId.replace(/^@/, "").split(":")[0];
     }
 
+    // A message's content: the latest edit's, if gomuks has one.
+    function content(evt: var): var {
+        const edit = events[evt.last_edit_rowid];
+        return (edit ? (edit.decrypted ?? edit.content)?.["m.new_content"] : null) ?? evt.decrypted ?? evt.content ?? {};
+    }
+
     // What to show for an event, or "" for events that aren't shown.
     function text(evt: var): string {
         if (!evt)
@@ -178,10 +256,8 @@ Singleton {
             return "Sticker";
         if (type !== "m.room.message")
             return "";
-        // The latest edit, if gomuks has one.
-        const edit = events[evt.last_edit_rowid];
-        const content = (edit ? (edit.decrypted ?? edit.content)?.["m.new_content"] : null) ?? evt.decrypted ?? evt.content ?? {};
-        switch (content.msgtype) {
+        const c = content(evt);
+        switch (c.msgtype) {
         case "m.image":
             return "Image";
         case "m.video":
@@ -189,9 +265,10 @@ Singleton {
         case "m.audio":
             return "Audio";
         case "m.file":
-            return `File: ${content.body ?? ""}`;
+            return `File: ${c.body ?? ""}`;
         default:
-            return content.body ?? "";
+            // Older clients start a reply with the message it answers, which is shown anyway.
+            return replyId(evt) ? (c.body ?? "").replace(/^> (?:\* )?<@[^\n]*\n(?:>[^\n]*\n)*\n?/, "") : c.body ?? "";
         }
     }
 
@@ -403,14 +480,30 @@ Singleton {
             fetchLatest(roomId);
     }
 
-    // Messages just sent show as pending until gomuks's timeline has them.
-    function send(roomId: string, message: string): void {
+    // Messages just sent show as pending until gomuks's timeline has them. With replyTo (an
+    // event) it's a reply to that, with editing it replaces that one's text.
+    function send(roomId: string, message: string, replyTo: var, editing: var): void {
         if (!message.trim())
             return;
-        exec("send_message", { room_id: roomId, text: message }, evt => {
+        const params = { room_id: roomId, text: message };
+        if (editing) {
+            params.relates_to = { rel_type: "m.replace", event_id: editing.event_id };
+        } else if (replyTo) {
+            params.relates_to = { "m.in_reply_to": { event_id: replyTo.event_id } };
+            // A reply to a message in a thread stays in it.
+            const rel = relation(replyTo);
+            if (rel?.rel_type === "m.thread")
+                Object.assign(params.relates_to, { rel_type: "m.thread", event_id: rel.event_id, is_falling_back: false });
+            if (replyTo.sender !== userId)
+                params.mentions = { user_ids: [replyTo.sender], room: false };
+        }
+        exec("send_message", params, evt => {
             if (!evt?.rowid)
                 return;
             addEvent(evt);
+            // An edit shows in the message it changes, once gomuks has sent it.
+            if (editing)
+                return;
             ensureRoom(roomId).pending.push(evt.rowid);
             version++;
         });
@@ -495,6 +588,8 @@ Singleton {
         if (old?.timeline_rowid && !evt.timeline_rowid)
             evt.timeline_rowid = old.timeline_rowid;
         events[evt.rowid] = evt;
+        if (evt.event_id)
+            rowids[evt.event_id] = evt.rowid;
         if (evt.type === "m.room.member" && evt.state_key) {
             if (evt.content?.displayname) {
                 if (!names[evt.room_id])

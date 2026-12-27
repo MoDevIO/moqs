@@ -133,6 +133,15 @@ in
       };
     })
 
+    # LocalSend, next to AirDrop: other devices find this one and send to it here. Nothing
+    # listens unless receiving is on or the list of devices is open.
+    (lib.mkIf (cfg.enable && cfg.airdrop.localsend) {
+      networking.firewall = {
+        allowedTCPPorts = [ 53317 ];
+        allowedUDPPorts = [ 53317 ];
+      };
+    })
+
     (lib.mkIf cfg.greeter.enable {
       assertions = [
         {

@@ -183,7 +183,7 @@ Item {
                     checked: Owly.receiving
                     icon: "\u{F0003}"
                     title: "AirDrop"
-                    subtitle: Owly.error || (!Owly.radioUp ? "Radio unavailable" : checked ? "Receiving" : "Off")
+                    subtitle: Owly.problem || (!Owly.available ? "Radio unavailable" : !checked ? "Off" : Owly.radioUp ? "Receiving" : "LocalSend only")
                     expanded: root.expanded === "airdrop"
                     onClicked: Owly.setReceiving(!Owly.receiving)
                     onExpandClicked: root.toggle("airdrop", expandButton)

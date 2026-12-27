@@ -53,6 +53,7 @@ Rectangle {
         Text {
             Layout.fillWidth: true
             text: root.title
+            textFormat: Text.PlainText
             elide: Text.ElideRight
             color: root.active ? Config.colours.activeText : Config.colours.text
             font.family: Config.font.family

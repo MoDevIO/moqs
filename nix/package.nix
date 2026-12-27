@@ -2,6 +2,7 @@
   lib,
   runCommand,
   python3,
+  openssl,
   hunspellDicts,
 }:
 
@@ -36,5 +37,7 @@ runCommand "moqs" { passthru = { inherit germanWords; }; } ''
   chmod -R u+w $out
   # The helpers in scripts/ run with this python3 (see Games.qml), not whatever is on PATH.
   ln -s ${python3}/bin/python3 $out/scripts/python3
+  # Makes LocalSend's certificate (scripts/localsend.py).
+  ln -s ${lib.getExe openssl} $out/scripts/openssl
   cp ${germanWords} $out/german-words.txt
 ''

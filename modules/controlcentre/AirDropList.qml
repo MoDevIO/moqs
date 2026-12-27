@@ -3,7 +3,7 @@ import QtQuick.Layouts
 import qs.config
 import qs.services
 
-// Nearby AirDrop receivers. Click one to open the send panel for it.
+// Nearby AirDrop receivers and LocalSend devices. Click one to open the send panel for it.
 Rectangle {
     id: root
 
@@ -31,22 +31,24 @@ Rectangle {
 
         Text {
             Layout.margins: 8
-            visible: Owly.devices.length === 0
-            text: !Owly.radioUp ? "Radio unavailable" : Owly.browsing ? "Searching…" : "No devices found"
+            visible: Owly.nearby.length === 0
+            text: !Owly.available ? "Radio unavailable" : Owly.browsing ? "Searching…" : "No devices found"
             color: Config.colours.subtext
             font.family: Config.font.family
             font.pointSize: Config.font.small
         }
 
         Repeater {
-            model: Owly.devices
+            model: Owly.nearby
 
             ListRow {
                 required property var modelData
 
                 Layout.fillWidth: true
-                icon: "\u{F011C}"
+                // A phone, or a computer for LocalSend's others.
+                icon: modelData.via === "localsend" && modelData.type !== "mobile" ? "\u{F0322}" : "\u{F011C}"
                 title: modelData.name
+                subtitle: modelData.via === "localsend" ? "LocalSend" : ""
                 trailing: "\u{F0142}"
                 onClicked: root.picked(modelData)
             }

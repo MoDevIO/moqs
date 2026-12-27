@@ -87,8 +87,85 @@ Item {
         return out;
     }
 
-    // The message whose reaction picker is open.
+    // The message whose menu (reactions, reply, copy, …) is open.
     property string pickerFor
+    // In that menu: Delete was clicked once and asks again; Copy was clicked.
+    property bool deleting
+    property bool copied
+    onPickerForChanged: {
+        deleting = false;
+        copied = false;
+    }
+
+    // The message (event) being replied to or edited in the message field, or null.
+    property var replyTo: null
+    property var editing: null
+    // What was in the field before editing, put back afterwards.
+    property string draft
+    // The message that was jumped to from a reply, marked for a moment.
+    property string marked
+
+    function startReply(evt: var): void {
+        stopComposing();
+        pickerFor = "";
+        replyTo = evt;
+        input.forceActiveFocus();
+    }
+
+    function startEdit(evt: var): void {
+        stopComposing();
+        pickerFor = "";
+        draft = input.text;
+        editing = evt;
+        input.text = Matrix.editSource(evt);
+        input.cursorPosition = input.length;
+        input.forceActiveFocus();
+    }
+
+    // Back to writing a plain message.
+    function stopComposing(): void {
+        if (editing) {
+            input.text = draft;
+            input.cursorPosition = input.length;
+        }
+        draft = "";
+        editing = null;
+        replyTo = null;
+    }
+
+    // A message in a few words, for quotes.
+    function snippet(evt: var): string {
+        if (!evt)
+            return "Message not loaded";
+        return (Matrix.image(evt) ? Matrix.caption(evt) || "Image" : Matrix.text(evt)) || "Message";
+    }
+
+    // Scrolls to a message, if it's among the loaded ones.
+    function jumpTo(id: string): void {
+        const i = messages.findIndex(m => m.evt.event_id === id);
+        if (i < 0)
+            return;
+        // The view has the newest first.
+        timeline.positionViewAtIndex(messages.length - 1 - i, ListView.Center);
+        marked = id;
+        unmark.restart();
+    }
+
+    Timer {
+        id: unmark
+
+        interval: 1500
+        onTriggered: root.marked = ""
+    }
+
+    // Shows "Copied" before the menu closes.
+    Timer {
+        id: copiedDelay
+
+        interval: 900
+        onTriggered: if (root.copied) root.pickerFor = ""
+    }
+
     readonly property list<string> quickReactions: ["👍", "❤️", "😂", "😮", "😢", "🎉"]
 
     readonly property string statusText: {
@@ -190,7 +267,10 @@ Item {
     }
 
     // The service mirrors gomuks's timeline for whichever room is open here.
-    onRoomIdChanged: Matrix.openTimeline(roomId)
+    onRoomIdChanged: {
+        stopComposing();
+        Matrix.openTimeline(roomId);
+    }
 
     // Keep the open room marked as read while new messages arrive.
     onMessagesChanged: if (open && roomId) readDelay.restart()
@@ -519,14 +599,14 @@ Item {
                                 }
                             }
 
-                            InviteButton {
+                            PillButton {
                                 text: "Accept"
                                 primary: true
                                 enabled: !invite.modelData.busy
                                 onClicked: Matrix.answerInvite(invite.modelData.room_id, true)
                             }
 
-                            InviteButton {
+                            PillButton {
                                 text: "Deny"
                                 enabled: !invite.modelData.busy
                                 onClicked: Matrix.answerInvite(invite.modelData.room_id, false)
@@ -857,15 +937,50 @@ Item {
                     onTriggered: if (root.roomId && timeline.visible && timeline.contentHeight < timeline.height) Matrix.paginate(root.roomId)
                 }
 
+                // The menu makes its message taller, which moves the others: keep all of that
+                // message in view, and the newest one at the bottom if it was there before.
+                property bool atNewest
+
+                function menuToggled(index: int, open: bool): void {
+                    if (open)
+                        positionViewAtIndex(index, ListView.Contain);
+                    else if (atNewest && !root.pickerFor)
+                        positionViewAtBeginning();
+                }
+
+                Connections {
+                    target: root
+
+                    function onPickerForChanged(): void {
+                        const newest = timeline.itemAtIndex(0);
+                        if (root.pickerFor)
+                            timeline.atNewest = !!newest && newest.y + newest.height - timeline.contentY < timeline.height + 4;
+                    }
+                }
+
                 delegate: Column {
                     id: msg
 
                     required property var modelData
+                    required property int index
                     readonly property var evt: modelData.evt
                     readonly property bool own: modelData.own
                     // Room for the avatar beside others' messages.
                     readonly property int indent: own ? 0 : 32
+                    readonly property bool actionable: Matrix.actionable(evt)
+                    readonly property string replyId: Matrix.replyId(evt)
+                    readonly property bool menuOpen: actionable && root.pickerFor === evt.event_id
                     readonly property var reactions: Object.entries(evt.reactions ?? {}).filter(([, n]) => n > 0)
+
+                    // Its new height is known a moment after the menu opens or closes.
+                    property bool menuMoved
+                    onMenuOpenChanged: menuMoved = true
+                    onHeightChanged: {
+                        if (!menuMoved)
+                            return;
+                        menuMoved = false;
+                        Qt.callLater(timeline.menuToggled, index, menuOpen);
+                    }
 
                     width: timeline.width
                     topPadding: modelData.first ? 8 : 0
@@ -897,18 +1012,46 @@ Item {
                             x: msg.own ? parent.width - width : msg.indent
                             // Dimmed until gomuks confirms it was sent.
                             opacity: Matrix.pending(msg.evt) ? 0.55 : 1
-                            width: Math.max(picture.visible ? picture.width + 8 : 0, body.visible ? Math.min(body.implicitWidth, maxWidth) + 24 : 0)
+                            width: Math.max(picture.visible ? picture.width + 8 : 0, body.visible ? Math.min(body.implicitWidth, maxWidth) + 24 : 0, quote.visible ? quote.width + 24 : 0)
                             height: content.implicitHeight + (body.visible ? 14 : 8)
                             radius: Config.radius(14)
                             color: msg.own ? Config.colours.active : Config.colours.card
+                            border.width: root.marked && root.marked === msg.evt.event_id ? 2 : 0
+                            border.color: Config.colours.subtext
 
                             Surface {}
+
+                            // Right click opens the menu too.
+                            MouseArea {
+                                anchors.fill: parent
+                                acceptedButtons: Qt.RightButton
+                                enabled: msg.actionable
+                                onClicked: root.pickerFor = msg.menuOpen ? "" : msg.evt.event_id
+                            }
 
                             Column {
                                 id: content
 
                                 anchors.centerIn: parent
                                 spacing: 6
+
+                                // The message this one replies to; click to go there.
+                                Quote {
+                                    id: quote
+
+                                    readonly property var target: {
+                                        Matrix.version;
+                                        return msg.replyId ? Matrix.eventById(msg.replyId) : null;
+                                    }
+
+                                    visible: msg.replyId !== ""
+                                    maxWidth: bubble.maxWidth
+                                    title: target ? Matrix.senderName(root.roomId, target.sender) : "Reply"
+                                    text: visible ? root.snippet(target) : ""
+                                    colour: msg.own ? Config.colours.activeText : Config.colours.text
+                                    onClicked: root.jumpTo(msg.replyId)
+                                    Component.onCompleted: if (msg.replyId) Matrix.loadEvent(root.roomId, msg.replyId)
+                                }
 
                                 // Image or sticker, scaled to fit; click for the full size.
                                 ClippingRectangle {
@@ -978,15 +1121,29 @@ Item {
                             source: visible ? Matrix.senderAvatar(root.roomId, msg.evt.sender) : ""
                         }
 
-                        // Time and react button on the free side of the bubble while hovered.
+                        // Reply and menu buttons and the time on the free side of the bubble while
+                        // hovered.
                         Row {
                             anchors.verticalCenter: bubble.verticalCenter
                             anchors.right: msg.own ? bubble.left : undefined
                             anchors.left: msg.own ? undefined : bubble.right
                             anchors.margins: 8
                             layoutDirection: msg.own ? Qt.RightToLeft : Qt.LeftToRight
-                            spacing: 6
-                            visible: hover.hovered || root.pickerFor === msg.evt.event_id
+                            spacing: 2
+                            visible: hover.hovered || msg.menuOpen
+
+                            MessageButton {
+                                visible: msg.actionable
+                                icon: "\u{F045A}"
+                                onClicked: root.startReply(msg.evt)
+                            }
+
+                            MessageButton {
+                                visible: msg.actionable
+                                icon: "\u{F01D8}"
+                                active: msg.menuOpen
+                                onClicked: root.pickerFor = msg.menuOpen ? "" : msg.evt.event_id
+                            }
 
                             Text {
                                 anchors.verticalCenter: parent.verticalCenter
@@ -994,33 +1151,6 @@ Item {
                                 color: Config.colours.muted
                                 font.family: Config.font.family
                                 font.pointSize: Config.font.small
-                            }
-
-                            Rectangle {
-                                width: 24
-                                height: 24
-                                radius: Config.radius(12)
-                                visible: !msg.evt.event_id.startsWith("~")
-                                color: reactArea.containsMouse || root.pickerFor === msg.evt.event_id ? Config.colours.buttonHover : "transparent"
-
-                                Surface {}
-
-                                Text {
-                                    anchors.centerIn: parent
-                                    text: "\u{F01F5}"
-                                    color: Config.colours.subtext
-                                    font.family: Config.font.family
-                                    font.pointSize: Config.font.size
-                                }
-
-                                MouseArea {
-                                    id: reactArea
-
-                                    anchors.fill: parent
-                                    hoverEnabled: true
-                                    cursorShape: Qt.PointingHandCursor
-                                    onClicked: root.pickerFor = root.pickerFor === msg.evt.event_id ? "" : msg.evt.event_id
-                                }
                             }
                         }
                     }
@@ -1036,10 +1166,10 @@ Item {
                         font.pointSize: Config.font.small
                     }
 
-                    // Quick reaction picker
+                    // The menu: quick reactions, then what else can be done with the message.
                     Row {
                         x: msg.own ? parent.width - width : msg.indent
-                        visible: root.pickerFor === msg.evt.event_id
+                        visible: msg.menuOpen
                         spacing: 2
 
                         Repeater {
@@ -1072,6 +1202,49 @@ Item {
                                         root.pickerFor = "";
                                     }
                                 }
+                            }
+                        }
+                    }
+
+                    Row {
+                        x: msg.own ? parent.width - width : msg.indent
+                        visible: msg.menuOpen
+                        spacing: 4
+
+                        PillButton {
+                            text: "Reply"
+                            onClicked: root.startReply(msg.evt)
+                        }
+
+                        PillButton {
+                            // Not what stands in for a message that can't be read.
+                            visible: msg.evt.type !== "m.room.encrypted" || !!msg.evt.decrypted_type
+                            text: root.copied ? "Copied" : "Copy"
+                            onClicked: {
+                                Matrix.copy(msg.evt);
+                                root.copied = true;
+                                copiedDelay.restart();
+                            }
+                        }
+
+                        PillButton {
+                            visible: Matrix.canEdit(msg.evt)
+                            text: "Edit"
+                            onClicked: root.startEdit(msg.evt)
+                        }
+
+                        // For everyone, so it takes a second click.
+                        PillButton {
+                            visible: Matrix.canDelete(msg.evt)
+                            text: root.deleting ? "Really delete?" : "Delete"
+                            primary: root.deleting
+                            onClicked: {
+                                if (!root.deleting) {
+                                    root.deleting = true;
+                                    return;
+                                }
+                                Matrix.remove(root.roomId, msg.evt);
+                                root.pickerFor = "";
                             }
                         }
                     }
@@ -1143,6 +1316,53 @@ Item {
                 }
             }
 
+            // What the message field is replying to or editing
+            RowLayout {
+                Layout.fillWidth: true
+                Layout.leftMargin: Config.controlCentre.padding + 14
+                Layout.rightMargin: Config.controlCentre.padding + 6
+                visible: !!root.room && (!!root.replyTo || !!root.editing)
+                spacing: 10
+
+                Text {
+                    text: root.editing ? "\u{F03EB}" : "\u{F045A}"
+                    color: Config.colours.subtext
+                    font.family: Config.font.family
+                    font.pointSize: Config.font.size
+                }
+
+                ColumnLayout {
+                    Layout.fillWidth: true
+                    spacing: 0
+
+                    Text {
+                        Layout.fillWidth: true
+                        text: root.editing ? "Edit message" : root.replyTo ? `Reply to ${root.replyTo.sender === Matrix.userId ? "yourself" : Matrix.senderName(root.roomId, root.replyTo.sender)}` : ""
+                        textFormat: Text.PlainText
+                        elide: Text.ElideRight
+                        color: Config.colours.text
+                        font.family: Config.font.title
+                        font.pointSize: Config.font.small
+                        font.bold: true
+                    }
+
+                    Text {
+                        Layout.fillWidth: true
+                        text: root.editing || root.replyTo ? root.snippet(root.editing ?? root.replyTo).replace(/\s+/g, " ") : ""
+                        textFormat: Text.PlainText
+                        elide: Text.ElideRight
+                        color: Config.colours.subtext
+                        font.family: Config.font.family
+                        font.pointSize: Config.font.small
+                    }
+                }
+
+                MessageButton {
+                    icon: "\u{F0156}"
+                    onClicked: root.stopComposing()
+                }
+            }
+
             // Message field
             Rectangle {
                 Layout.fillWidth: true
@@ -1177,20 +1397,30 @@ Item {
                     font.family: Config.font.family
                     font.pointSize: Config.font.small
 
-                    // Enter sends, Shift+Enter adds a line.
+                    // Enter sends, Shift+Enter adds a line. Escape first gives up replying or
+                    // editing, then closes the room.
                     Keys.onReturnPressed: event => {
                         if (event.modifiers & Qt.ShiftModifier) {
                             event.accepted = false;
                             return;
                         }
-                        Matrix.send(root.roomId, text);
+                        // Emptying a message doesn't delete it.
+                        if (root.editing && !text.trim())
+                            return;
+                        Matrix.send(root.roomId, text, root.replyTo, root.editing);
                         text = "";
+                        root.stopComposing();
                     }
-                    Keys.onEscapePressed: root.roomId = ""
+                    Keys.onEscapePressed: {
+                        if (root.replyTo || root.editing)
+                            root.stopComposing();
+                        else
+                            root.roomId = "";
+                    }
 
                     Text {
                         visible: !input.text
-                        text: "Message"
+                        text: root.replyTo ? "Reply" : "Message"
                         color: Config.colours.muted
                         font: input.font
                     }
@@ -1238,7 +1468,96 @@ Item {
         }
     }
 
-    component InviteButton: Rectangle {
+    // A message quoted in its reply: a bar, who wrote it and the start of it.
+    component Quote: Item {
+        id: quoted
+
+        property real maxWidth
+        property alias title: quoteTitle.text
+        property alias text: quoteText.text
+        property color colour
+        signal clicked
+
+        width: Math.min(maxWidth, Math.max(quoteTitle.implicitWidth, quoteText.implicitWidth) + 10)
+        height: quoteTitle.height + quoteText.height
+
+        Rectangle {
+            width: 2
+            height: parent.height
+            radius: Config.radius(1)
+            color: Qt.alpha(quoted.colour, 0.5)
+        }
+
+        Text {
+            id: quoteTitle
+
+            x: 10
+            width: parent.width - 10
+            textFormat: Text.PlainText
+            elide: Text.ElideRight
+            color: quoted.colour
+            font.family: Config.font.title
+            font.pointSize: Config.font.small
+            font.bold: true
+        }
+
+        Text {
+            id: quoteText
+
+            x: 10
+            anchors.top: quoteTitle.bottom
+            width: parent.width - 10
+            textFormat: Text.PlainText
+            wrapMode: Text.Wrap
+            maximumLineCount: 2
+            elide: Text.ElideRight
+            color: Qt.alpha(quoted.colour, 0.65)
+            font.family: Config.font.family
+            font.pointSize: Config.font.small
+        }
+
+        MouseArea {
+            anchors.fill: parent
+            cursorShape: Qt.PointingHandCursor
+            onClicked: quoted.clicked()
+        }
+    }
+
+    // A small round icon button.
+    component MessageButton: Rectangle {
+        id: messageButton
+
+        property alias icon: messageIcon.text
+        property bool active
+        signal clicked
+
+        implicitWidth: 22
+        implicitHeight: 22
+        radius: Config.radius(11)
+        color: messageArea.containsMouse || active ? Config.colours.buttonHover : "transparent"
+
+        Surface {}
+
+        Text {
+            id: messageIcon
+
+            anchors.centerIn: parent
+            color: Config.colours.subtext
+            font.family: Config.font.family
+            font.pointSize: Config.font.size
+        }
+
+        MouseArea {
+            id: messageArea
+
+            anchors.fill: parent
+            hoverEnabled: true
+            cursorShape: Qt.PointingHandCursor
+            onClicked: messageButton.clicked()
+        }
+    }
+
+    component PillButton: Rectangle {
         id: button
 
         property alias text: label.text

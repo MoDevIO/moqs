@@ -5,8 +5,11 @@ import Quickshell
 import Quickshell.Io
 
 // AirDrop through the owly CLI. The radio itself (awdl0) is held up by owlyd/owly-radio.service.
-// airdrop.json next to shell.qml can set the name others see (default: the host name):
-//   { "name": "Mo's Laptop" }
+// LocalSend goes along with it (services/LocalSend.qml): one switch receives over both, and
+// one list has the devices of both. It works without a radio Owly supports.
+// airdrop.json next to shell.qml can set the name others see (default: the host name) and
+// turn LocalSend off (default: on):
+//   { "name": "Mo's Laptop", "localsend": false }
 Singleton {
     id: root
 
@@ -21,7 +24,49 @@ Singleton {
     onNameChanged: {
         if (receiving) {
             receiver.running = false;
-            startReceiver();
+            if (radioUp)
+                startReceiver();
+        }
+    }
+
+    Binding {
+        target: LocalSend
+        property: "enabled"
+        value: airdrop.localsend
+    }
+
+    Binding {
+        target: LocalSend
+        property: "name"
+        value: root.name
+    }
+
+    Binding {
+        target: LocalSend
+        property: "receiving"
+        value: root.receiving
+    }
+
+    Binding {
+        target: LocalSend
+        property: "browse"
+        value: root.browse
+    }
+
+    Connections {
+        target: LocalSend
+
+        function onAccepted(): void {
+            root.sendDetail = "Sending…";
+        }
+
+        function onProgressed(sent: real, total: real): void {
+            root.progress(sent, total);
+        }
+
+        function onFinished(state: string, detail: string): void {
+            const extra = detail ? ` (${detail})` : "";
+            root.finishSend(state, state === "delivered" ? `Sent to ${root.sendingTo}${extra}` : state === "declined" ? `${root.sendingTo} declined` : detail);
         }
     }
 
@@ -35,6 +80,7 @@ Singleton {
             id: airdrop
 
             property string name
+            property bool localsend: true
         }
     }
 
@@ -46,12 +92,22 @@ Singleton {
 
     // Nearby AirDrop receivers: [{ name, addr }]
     property var devices: []
+    // These and LocalSend's, which have via: "localsend".
+    readonly property var nearby: [...devices, ...LocalSend.devices]
+    // Whether there's anything to send and receive with.
+    readonly property bool available: radioUp || LocalSend.enabled
+    readonly property string problem: error || LocalSend.error
     // Set by the UI while nearby devices should be looked for.
     property bool browse: false
-    readonly property bool browsing: browser.running
+    readonly property bool browsing: browser.running || (browse && LocalSend.enabled)
 
-    // Sending: the device picked in the control centre, { name, addr }, or null.
+    // Sending: the device picked in the control centre, one of nearby, or null.
     property var target: null
+    readonly property bool sending: sender.running || LocalSend.sending
+    // Who the running or last transfer goes to.
+    property string sendingTo
+    // The first progress report, { time, sent }, to measure the speed from.
+    property var sendStart: null
     // idle, sending, delivered, declined, failed
     property string sendState: "idle"
     property string sendDetail: ""
@@ -63,38 +119,55 @@ Singleton {
 
     // Files take priority; links are only sent when no files were given.
     function send(files: var, urls: var): void {
-        if (!target || sender.running || (files.length === 0 && urls.length === 0))
+        if (!target || sending || (files.length === 0 && urls.length === 0))
             return;
+        sendingTo = target.name;
+        sendSent = 0;
+        sendTotal = 0;
+        sendRemaining = -1;
+        sendStart = null;
+        sendState = "sending";
+        if (target.via === "localsend") {
+            sendDetail = `Waiting for ${sendingTo} to accept…`;
+            LocalSend.send(target, files, urls);
+            return;
+        }
+        sendDetail = `Looking for ${sendingTo}…`;
         const cmd = ["owly", "send", ...nameArgs(), "--to", target.name];
         if (files.length > 0)
             cmd.push("--", ...files);
         else
             for (const u of urls)
                 cmd.push("--url", u);
-        sender.to = target.name;
         sender.error = "";
         sender.buffer = "";
-        sendSent = 0;
-        sendTotal = 0;
-        sendRemaining = -1;
-        sender.start = null;
         sender.lastProgress = "";
         sender.command = cmd;
-        sendState = "sending";
-        sendDetail = `Looking for ${target.name}…`;
         sender.running = true;
+    }
+
+    function progress(sent: real, total: real): void {
+        const now = Date.now();
+        if (!sendStart)
+            sendStart = { time: now, sent };
+        const seconds = (now - sendStart.time) / 1000;
+        const rate = (sent - sendStart.sent) / seconds;
+        if (seconds >= 2 && rate > 0)
+            sendRemaining = (total - sent) / rate;
+        sendSent = sent;
+        sendTotal = total;
     }
 
     function pick(device: var): void {
         target = device;
-        if (!sender.running)
+        if (!sending)
             sendState = "idle";
     }
 
     // A send already under way carries on and reports through a notification.
     function closeSend(): void {
         target = null;
-        if (!sender.running)
+        if (!sending)
             sendState = "idle";
     }
 
@@ -102,7 +175,9 @@ Singleton {
         error = "";
         receiving = on;
         if (on) {
-            startReceiver();
+            // Without the radio it waits for that; see the timer below.
+            if (radioUp)
+                startReceiver();
         } else {
             receiver.running = false;
             // Also stop receivers this shell lost track of (an earlier instance, a quick
@@ -272,11 +347,8 @@ Singleton {
     Process {
         id: sender
 
-        property string to
         property string error
         property string buffer
-        // The first progress report, { time, sent }, to measure the speed from.
-        property var start: null
         // The latest progress line, which arrives twice: unterminated, then ended by the next.
         property string lastProgress
 
@@ -286,18 +358,9 @@ Singleton {
                 if (line === sender.lastProgress)
                     return;
                 sender.lastProgress = line;
-                const sent = Number(progress[1]);
-                const now = Date.now();
-                if (!sender.start)
-                    sender.start = { time: now, sent };
-                const seconds = (now - sender.start.time) / 1000;
-                const rate = (sent - sender.start.sent) / seconds;
-                if (seconds >= 2 && rate > 0)
-                    root.sendRemaining = (Number(progress[2]) - sent) / rate;
-                root.sendSent = sent;
-                root.sendTotal = Number(progress[2]);
+                root.progress(Number(progress[1]), Number(progress[2]));
             } else if (line.startsWith("sending to")) {
-                root.sendDetail = `Waiting for ${sender.to} to accept…`;
+                root.sendDetail = `Waiting for ${root.sendingTo} to accept…`;
             } else if (line === "accepted") {
                 root.sendDetail = "Sending…";
             } else if (line.startsWith("owly: ")) {
@@ -323,9 +386,9 @@ Singleton {
         stdout: SplitParser {
             onRead: line => {
                 if (line === "delivered")
-                    root.finishSend("delivered", `Sent to ${sender.to}`);
+                    root.finishSend("delivered", `Sent to ${root.sendingTo}`);
                 else if (line === "declined")
-                    root.finishSend("declined", `${sender.to} declined`);
+                    root.finishSend("declined", `${root.sendingTo} declined`);
                 else if (line.startsWith("failed: "))
                     root.finishSend("failed", line.slice(8));
             }
@@ -339,7 +402,7 @@ Singleton {
         sendDetail = detail;
         // With the panel closed, tell the user some other way.
         if (!target)
-            notify.exec(["notify-send", "-a", "AirDrop", "-i", "document-send", "AirDrop", detail]);
+            notify.exec(["notify-send", "-a", "AirDrop", "-i", "document-send", "--", "AirDrop", detail]);
         else
             sendReset.restart();
     }

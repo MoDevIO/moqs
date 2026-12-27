@@ -122,6 +122,7 @@ Rectangle {
             Text {
                 Layout.fillWidth: true
                 text: root.notif?.summary ?? ""
+                textFormat: Text.PlainText
                 elide: Text.ElideRight
                 color: Config.colours.text
                 font.family: Config.font.title

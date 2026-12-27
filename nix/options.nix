@@ -170,7 +170,17 @@ in
     type = types.nullOr types.str;
     default = null;
     example = "Mo's Laptop";
-    description = "The name other devices see for AirDrop. `null` uses the host name.";
+    description = "The name other devices see for AirDrop and LocalSend. `null` uses the host name.";
+  };
+
+  airdrop.localsend = mkOption {
+    type = types.bool;
+    default = true;
+    description = ''
+      Send and receive over LocalSend as well, together with AirDrop: with Android, Windows and
+      anything else on the same network that has the LocalSend app. The NixOS module opens its
+      port, 53317 (TCP and UDP), in the firewall; with Home Manager alone, open it yourself.
+    '';
   };
 
   vocab.server = mkOption {

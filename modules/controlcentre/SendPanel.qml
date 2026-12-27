@@ -64,6 +64,7 @@ Item {
                 Text {
                     Layout.fillWidth: true
                     text: `Send to ${root.name}`
+                    textFormat: Text.PlainText
                     elide: Text.ElideRight
                     color: Config.colours.text
                     font.family: Config.font.title
@@ -201,6 +202,7 @@ Item {
                         Layout.fillWidth: true
                         horizontalAlignment: Text.AlignHCenter
                         text: Owly.sendState === "idle" ? (zone.hovered ? "Release to send" : "Drag files to send here") : zone.progressing ? `${Math.floor(zone.progress * 100)} % · ${zone.size(Owly.sendSent)} of ${zone.size(Owly.sendTotal)}${zone.eta(Owly.sendRemaining)}` : Owly.sendDetail
+                        textFormat: Text.PlainText
                         elide: Text.ElideRight
                         color: Owly.sendState === "failed" ? Config.colours.red : Config.colours.subtext
                         font.family: Config.font.family
