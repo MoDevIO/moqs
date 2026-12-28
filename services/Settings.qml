@@ -17,7 +17,7 @@ import qs.config
 // launcher.search: the launcher's web search ("?…"), %s standing for the query. Without
 // it, Config.launcher.search.
 // lock.pam: the PAM service (a file in /etc/pam.d) the lock screen checks passwords with.
-// updates: the system flake the control centre's Updates tile updates and rebuilds, and its
+// updates: the system flake the shell updates and rebuilds (from the bar's snowflake), and its
 // nixosConfigurations name (this machine's hostname without one); see Updates.
 // capture.ocr: the languages Capture's "Copy text" reads, tesseract's codes; English and
 // German without it.

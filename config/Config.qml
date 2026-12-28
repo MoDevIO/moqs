@@ -56,13 +56,13 @@ Singleton {
     }
 
     readonly property QtObject controlCentre: QtObject {
-        // Wide enough that the tiles' names (Bluetooth, Visualizer) and states fit.
+        // Wide enough that the tiles' names (Bluetooth, Night light) and states fit.
         readonly property int width: 440
         readonly property int padding: 12
         readonly property int spacing: 8
     }
 
-    // The games menu the control centre turns into (the Xbox button, or its Games tile).
+    // The games menu the control centre turns into (the Xbox button).
     readonly property QtObject games: QtObject {
         readonly property int width: 640
         // Covers in a row (2:3, as Steam's), and rows shown before the grid scrolls.

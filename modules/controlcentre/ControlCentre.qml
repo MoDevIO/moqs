@@ -12,12 +12,12 @@ Item {
     id: root
 
     property bool open: false
-    // Turned into the games menu (see Games), from the Games tile or a controller's Xbox
-    // button; it grows out of the bar as this if the panel wasn't open, and turns back into
+    // Turned into the games menu (see Games), from a controller's Xbox button or
+    // over IPC; it grows out of the bar as this if the panel wasn't open, and turns back into
     // the panel when closed if it was.
     property bool games: false
     // Which list's popover is up: "", "wifi", "bluetooth", "airdrop", "power", "audio",
-    // "awake", "visualizer", "clipboard" or "updates".
+    // "awake", "capture", "look", "clipboard" or "updates".
     property string expanded: ""
     // A popover is up; it's its own window, so the pointer leaving for it mustn't close this.
     readonly property bool popupOpen: popover.visible
@@ -39,7 +39,7 @@ Item {
     }
 
     // Opens the panel with the update details up, e.g. from the bar's snowflake. Once the
-    // panel has grown, so the details open from the tile where it ends up.
+    // panel has grown, so the details open where it ends up.
     function showUpdates(): void {
         const wasOpen = open;
         open = true;
@@ -47,7 +47,7 @@ Item {
         if (expanded === "updates" && popover.visible)
             return;
         if (wasOpen)
-            toggle("updates", updatesTile.expandButton, true);
+            toggle("updates", updatesSpot, true);
         else
             showUpdatesLater.restart();
     }
@@ -57,7 +57,7 @@ Item {
 
         interval: 300
         onTriggered: if (root.open)
-            root.toggle("updates", updatesTile.expandButton, true)
+            root.toggle("updates", updatesSpot, true)
     }
 
     readonly property real targetWidth: games ? Config.games.width + Config.controlCentre.padding * 2 : open ? Config.controlCentre.width : 0
@@ -118,6 +118,15 @@ Item {
 
     Background {
         anchors.fill: parent
+    }
+
+    // Where the update details open from, for the bar's snowflake: they hang centred over the
+    // panel (a popover grows down and to the left).
+    Item {
+        id: updatesSpot
+
+        x: parent.width / 2 + popover.contentWidth / 2
+        y: Config.controlCentre.padding
     }
 
     // Content keeps its full width while the panel animates, so it doesn't reflow.
@@ -202,79 +211,62 @@ Item {
                     onClicked: PowerProfiles.cycle()
                     onExpandClicked: root.toggle("power", expandButton)
                 }
+            }
+
+            // Switches, then tools; those with a chevron have more behind it.
+            GridLayout {
+                Layout.fillWidth: true
+                columns: 3
+                uniformCellWidths: true
+                rowSpacing: Config.controlCentre.spacing
+                columnSpacing: Config.controlCentre.spacing
 
                 // New notifications go to the centre without popping up.
-                Tile {
+                SmallTile {
                     Layout.fillWidth: true
                     Layout.preferredWidth: 1
-                    expandable: false
                     checked: Notifs.dnd
                     icon: checked ? "\u{F009B}" : "\u{F009A}"
-                    title: "Do not disturb"
-                    subtitle: !checked ? "Off" : Notifs.unseen ? `On · ${Notifs.unseen} waiting` : "On"
+                    label: checked && Notifs.unseen ? `${Notifs.unseen} waiting` : "Do not disturb"
                     onClicked: Notifs.setDnd(!Notifs.dnd)
                 }
 
                 // The screen stays on; how long is behind the chevron.
-                Tile {
+                SmallTile {
+                    id: awakeTile
+
                     Layout.fillWidth: true
                     Layout.preferredWidth: 1
                     checked: KeepAwake.on
                     icon: "\u{F0176}"
-                    title: "Keep awake"
-                    subtitle: KeepAwake.status
+                    label: KeepAwake.until ? KeepAwake.status : "Keep awake"
+                    expandable: true
                     expanded: root.expanded === "awake"
                     onClicked: KeepAwake.toggle()
-                    onExpandClicked: root.toggle("awake", expandButton)
+                    onExpandClicked: root.toggle("awake", awakeTile, true)
                 }
 
                 // Warmer colours from sunset to sunrise; a click overrides until the next one.
-                Tile {
+                SmallTile {
                     Layout.fillWidth: true
                     Layout.preferredWidth: 1
-                    enabled: NightLight.available
-                    expandable: false
+                    available: NightLight.available
                     checked: NightLight.active
                     icon: "\u{F0594}"
-                    title: "Night light"
-                    subtitle: NightLight.status
+                    label: "Night light"
                     onClicked: NightLight.toggle()
                 }
 
-                Tile {
-                    Layout.fillWidth: true
-                    Layout.preferredWidth: 1
-                    enabled: Visualizer.available
-                    checked: Visualizer.enabled
-                    icon: "\u{F147D}"
-                    title: "Visualizer"
-                    subtitle: !Visualizer.available ? "cava isn't installed" : !checked ? "Off" : Visualizer.playing ? "On" : "When something plays"
-                    expanded: root.expanded === "visualizer"
-                    onClicked: Visualizer.toggle()
-                    onExpandClicked: root.toggle("visualizer", expandButton)
-                }
-
-                // How the bar shows workspaces; white unless dots, click cycles the styles.
-                Tile {
-                    Layout.fillWidth: true
-                    Layout.preferredWidth: 1
-                    checked: WorkspaceStyle.style !== "dots"
-                    icon: WorkspaceStyle.icon(WorkspaceStyle.style)
-                    title: "Workspaces"
-                    subtitle: WorkspaceStyle.name(WorkspaceStyle.style)
-                    expanded: root.expanded === "workspaces"
-                    onClicked: WorkspaceStyle.cycle()
-                    onExpandClicked: root.toggle("workspaces", expandButton)
-                }
-
                 // A region screenshot, or the list of captures; while recording, stops it.
-                Tile {
+                SmallTile {
+                    id: captureTile
+
                     Layout.fillWidth: true
                     Layout.preferredWidth: 1
                     checked: Capture.recording
                     icon: Capture.recording ? "\u{F0666}" : "\u{F0100}"
-                    title: Capture.recording ? "Recording" : "Capture"
-                    subtitle: Capture.recording ? `${Capture.elapsed} · click stops` : "Click, then pick a window or region"
+                    label: Capture.recording ? `Stop ${Capture.elapsed}` : "Capture"
+                    expandable: true
                     expanded: root.expanded === "capture"
                     onClicked: {
                         if (Capture.recording) {
@@ -284,78 +276,30 @@ Item {
                             Capture.screenshot("pick");
                         }
                     }
-                    onExpandClicked: root.toggle("capture", expandButton)
+                    onExpandClicked: root.toggle("capture", captureTile, true)
                 }
 
-                // The system flake: how far behind; the details and updating it are behind it.
-                Tile {
-                    id: updatesTile
-
-                    property real tick: Date.now()
+                // The history; the whole tile opens it.
+                SmallTile {
+                    id: clipboardTile
 
                     Layout.fillWidth: true
                     Layout.preferredWidth: 1
-                    visible: Updates.configured
-                    checked: Updates.running || Updates.behind >= Config.updates.days
-                    expanded: root.expanded === "updates"
-                    icon: "\u{F1105}"
-                    title: "Updates"
-                    subtitle: {
-                        if (Updates.running)
-                            return `${Updates.stepName}… ${Math.max(0, Math.floor((tick - Updates.startedAt) / 60000))} min`;
-                        const last = Updates.step === "failed" ? "Last update failed · " : "";
-                        if (Updates.behind < 0)
-                            return last + (Updates.checkError || "Checking…");
-                        return last + (Updates.behind === 0 ? "Up to date" : `nixpkgs ${Updates.behind} day${Updates.behind === 1 ? "" : "s"} behind`);
-                    }
-                    onClicked: root.toggle("updates", expandButton, true)
-                    onExpandClicked: root.toggle("updates", expandButton)
-
-                    // Keeps the minutes running.
-                    Timer {
-                        running: Updates.running && root.open
-                        repeat: true
-                        triggeredOnStart: true
-                        interval: 30000
-                        onTriggered: updatesTile.tick = Date.now()
-                    }
-                }
-
-                // Themes from services.moqs.themeFolder; the whole tile opens the list.
-                Tile {
-                    Layout.fillWidth: true
-                    Layout.preferredWidth: 1
-                    visible: Themes.configured
-                    checked: Themes.current !== "default"
-                    icon: "\u{F03D8}"
-                    title: "Theme"
-                    subtitle: Themes.name(Themes.current)
-                    expanded: root.expanded === "themes"
-                    onClicked: root.toggle("themes", expandButton, true)
-                    onExpandClicked: root.toggle("themes", expandButton)
-                }
-
-                // Every game installed; the whole tile turns the panel into them.
-                Tile {
-                    Layout.fillWidth: true
-                    Layout.preferredWidth: 1
-                    expandable: false
-                    icon: "\u{F0B82}"
-                    title: "Games"
-                    subtitle: `${Games.games.length} installed${Games.pads ? " · controller on" : ""}`
-                    onClicked: Games.show()
-                }
-
-                // Clipboard history; the whole tile opens it.
-                Tile {
-                    Layout.fillWidth: true
-                    Layout.preferredWidth: 1
+                    available: Clipboard.available
                     icon: "\u{F014C}"
-                    title: "Clipboard"
-                    subtitle: !Clipboard.available ? "cliphist isn't installed" : Clipboard.describe(Clipboard.entries[0]) || "Nothing copied yet"
-                    expanded: root.expanded === "clipboard"
-                    onClicked: root.toggle("clipboard", expandButton, true)
-                    onExpandClicked: root.toggle("clipboard", expandButton)
+                    label: "Clipboard"
+                    onClicked: root.toggle("clipboard", clipboardTile, true)
+                }
+
+                // Workspace style, visualizer and theme: set once in a while, so together.
+                SmallTile {
+                    id: lookTile
+
+                    Layout.fillWidth: true
+                    Layout.preferredWidth: 1
+                    icon: "\u{F03D8}"
+                    label: "Look"
+                    onClicked: root.toggle("look", lookTile, true)
                 }
             }
 
@@ -437,15 +381,7 @@ Item {
 
         Loader {
             width: parent.width
-            sourceComponent: ({ wifi: wifiList, bluetooth: bluetoothList, airdrop: airdropList, power: powerList, awake: awakeList, workspaces: workspaceStyleList, themes: themeList, capture: captureList, visualizer: visualizerSettings, audio: audioList, clipboard: clipboardList, updates: updatesPanel })[root.expanded] ?? null
-        }
-    }
-
-    Component {
-        id: visualizerSettings
-
-        VisualizerSettings {
-            color: "transparent"
+            sourceComponent: ({ wifi: wifiList, bluetooth: bluetoothList, airdrop: airdropList, power: powerList, awake: awakeList, look: lookList, capture: captureList, audio: audioList, clipboard: clipboardList, updates: updatesPanel })[root.expanded] ?? null
         }
     }
 
@@ -500,29 +436,19 @@ Item {
     }
 
     Component {
+        id: lookList
+
+        LookList {
+            onPicked: popover.close()
+        }
+    }
+
+    Component {
         id: captureList
 
         CaptureList {
             color: "transparent"
             onPicked: root.open = false
-        }
-    }
-
-    Component {
-        id: workspaceStyleList
-
-        WorkspaceStyleList {
-            color: "transparent"
-            onPicked: popover.close()
-        }
-    }
-
-    Component {
-        id: themeList
-
-        ThemeList {
-            color: "transparent"
-            onPicked: popover.close()
         }
     }
 

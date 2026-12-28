@@ -5,7 +5,7 @@ import qs.config
 import qs.services
 import qs.modules
 
-// Behind the Updates tile, and opened by the bar's snowflake: how far nixpkgs is behind, the
+// Opened by the bar's snowflake: how far nixpkgs is behind, the
 // update running or last run (its steps, the inputs it moved, the packages whose version
 // changes, and its last output when it failed), and buttons to check, update (asked twice,
 // as it takes a while) and open the log.
