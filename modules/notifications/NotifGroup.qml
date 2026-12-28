@@ -21,8 +21,30 @@ Column {
             values: root.expanded ? root.items : root.items.slice(0, 1)
         }
 
-        NotifCard {
+        // Themes' cards take only live notifications.
+        Loader {
+            id: card
+
+            required property var modelData
+
             width: root.width
+            sourceComponent: modelData.restored ? stock : themed
+
+            Component {
+                id: stock
+
+                StockCard {
+                    modelData: card.modelData
+                }
+            }
+
+            Component {
+                id: themed
+
+                NotifCard {
+                    modelData: card.modelData
+                }
+            }
         }
     }
 

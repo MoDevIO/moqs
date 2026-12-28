@@ -758,13 +758,12 @@ Item {
                 boundsBehavior: Flickable.StopAtBounds
                 highlightMoveDuration: 0
                 keyNavigationWraps: true
-                model: ScriptModel {
+                model: KeyedModel {
                     // What the rows were for; only other words start at the top again.
                     property string query
 
-                    objectProp: "key"
-                    values: root.rows
-                    onValuesChanged: {
+                    rows: root.rows
+                    onUpdated: {
                         list.forceLayout();
                         const q = `${root.query}\n${root.nixQuery}`;
                         if (q !== query || list.currentIndex < 0) {

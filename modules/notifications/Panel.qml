@@ -110,9 +110,8 @@ Item {
             }
 
             Repeater {
-                model: ScriptModel {
-                    objectProp: "key"
-                    values: Notifs.grouped(Notifs.popups)
+                model: KeyedModel {
+                    rows: Notifs.grouped(Notifs.popups)
                 }
 
                 NotifGroup {
@@ -228,9 +227,8 @@ Item {
                 spacing: Config.notifs.spacing
                 boundsBehavior: Flickable.StopAtBounds
 
-                model: ScriptModel {
-                    objectProp: "key"
-                    values: Notifs.grouped(Notifs.list)
+                model: KeyedModel {
+                    rows: Notifs.grouped(Notifs.list)
                 }
 
                 delegate: NotifGroup {

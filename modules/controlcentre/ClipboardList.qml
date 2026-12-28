@@ -155,12 +155,12 @@ Item {
             boundsBehavior: Flickable.StopAtBounds
             highlightMoveDuration: 0
             // A copy made meanwhile leaves the picked entry picked; a new search starts at the top.
-            model: ScriptModel {
+            model: KeyedModel {
                 property string query
 
                 objectProp: "id"
-                values: root.shown
-                onValuesChanged: {
+                rows: root.shown
+                onUpdated: {
                     list.forceLayout();
                     if (query !== search.text || list.currentIndex < 0) {
                         query = search.text;

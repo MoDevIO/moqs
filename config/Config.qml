@@ -45,6 +45,8 @@ Singleton {
     readonly property QtObject notifs: QtObject {
         readonly property int width: 360
         readonly property int timeout: 5000
+        // How many outlast a restart, the newest.
+        readonly property int kept: 100
         readonly property int padding: 12
         readonly property int spacing: 8
         // Fraction of the screen height the notification centre may use.

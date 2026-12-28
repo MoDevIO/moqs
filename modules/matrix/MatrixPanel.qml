@@ -763,9 +763,8 @@ Item {
                 // Rows are kept while their room is there, so the view (and a name being typed)
                 // stays when something changes in any room.
                 currentIndex: -1
-                model: ScriptModel {
-                    objectProp: "key"
-                    values: {
+                model: KeyedModel {
+                    rows: {
                         Matrix.version;
                         const found = !root.network ? (root.query ? Matrix.findRooms(root.query) : Matrix.roomList) : Matrix.findRooms(root.query).filter(r => (Matrix.bridge(r) || "matrix") === root.network).slice(0, 80);
                         return found.map(r => ({ key: r.meta.room_id, meta: r.meta }));
@@ -1060,9 +1059,8 @@ Item {
                 boundsBehavior: Flickable.StopAtBounds
                 // Rows are kept while their message is there, so what the pointer or a selection
                 // is on stays the same when something in the room changes.
-                model: ScriptModel {
-                    objectProp: "key"
-                    values: [...root.messages].reverse()
+                model: KeyedModel {
+                    rows: [...root.messages].reverse()
                 }
 
                 // Older messages when scrolled to the top, and while what's loaded doesn't fill

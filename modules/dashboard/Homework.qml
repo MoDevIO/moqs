@@ -232,9 +232,9 @@ Card {
                 boundsBehavior: Flickable.StopAtBounds
                 // Rows are kept through a refresh, and with one a text being renamed.
                 currentIndex: -1
-                model: ScriptModel {
+                model: KeyedModel {
                     objectProp: "id"
-                    values: School.homework
+                    rows: School.homework
                 }
 
                 delegate: Rectangle {
@@ -435,9 +435,9 @@ Card {
                 boundsBehavior: Flickable.StopAtBounds
                 // Rows are kept through a refresh, and with one a text being renamed.
                 currentIndex: -1
-                model: ScriptModel {
+                model: KeyedModel {
                     objectProp: "id"
-                    values: School.exams
+                    rows: School.exams
                 }
 
                 delegate: Rectangle {
