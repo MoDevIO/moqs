@@ -459,7 +459,7 @@ Singleton {
             return;
         const avatar = senderAvatar(roomId, evt.sender) || mediaUrl(room?.meta?.avatar ?? "", false);
         // No fallback icon: senders without an avatar get no picture.
-        const cmd = ["notify-send", "-a", "Matrix", "-A", "default=Open", "-A", "reply=Reply"];
+        const cmd = ["notify-send", "-a", "Matrix", "-A", "default=Open", "-A", "reply=Reply", "-h", `string:x-moqs-group:${roomId}`];
         if (avatar)
             cmd.push("-h", `string:image-path:${avatar}`);
         cmd.push("--", sender, Markup.plain(body));

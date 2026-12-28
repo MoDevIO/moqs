@@ -17,7 +17,7 @@ Item {
     // the panel when closed if it was.
     property bool games: false
     // Which list's popover is up: "", "wifi", "bluetooth", "airdrop", "power", "audio",
-    // "visualizer", "clipboard" or "updates".
+    // "awake", "visualizer", "clipboard" or "updates".
     property string expanded: ""
     // A popover is up; it's its own window, so the pointer leaving for it mustn't close this.
     readonly property bool popupOpen: popover.visible
@@ -203,6 +203,31 @@ Item {
                     onExpandClicked: root.toggle("power", expandButton)
                 }
 
+                // New notifications go to the centre without popping up.
+                Tile {
+                    Layout.fillWidth: true
+                    Layout.preferredWidth: 1
+                    expandable: false
+                    checked: Notifs.dnd
+                    icon: checked ? "\u{F009B}" : "\u{F009A}"
+                    title: "Do not disturb"
+                    subtitle: !checked ? "Off" : Notifs.unseen ? `On · ${Notifs.unseen} waiting` : "On"
+                    onClicked: Notifs.setDnd(!Notifs.dnd)
+                }
+
+                // The screen stays on; how long is behind the chevron.
+                Tile {
+                    Layout.fillWidth: true
+                    Layout.preferredWidth: 1
+                    checked: KeepAwake.on
+                    icon: "\u{F0176}"
+                    title: "Keep awake"
+                    subtitle: KeepAwake.status
+                    expanded: root.expanded === "awake"
+                    onClicked: KeepAwake.toggle()
+                    onExpandClicked: root.toggle("awake", expandButton)
+                }
+
                 // Warmer colours from sunset to sunrise; a click overrides until the next one.
                 Tile {
                     Layout.fillWidth: true
@@ -334,7 +359,7 @@ Item {
                 }
             }
 
-            // Volume, with the output list behind the chevron.
+            // Volume, with the outputs and each app's own volume behind the chevron.
             RowLayout {
                 Layout.fillWidth: true
                 spacing: 4
@@ -412,7 +437,7 @@ Item {
 
         Loader {
             width: parent.width
-            sourceComponent: ({ wifi: wifiList, bluetooth: bluetoothList, airdrop: airdropList, power: powerList, workspaces: workspaceStyleList, themes: themeList, capture: captureList, visualizer: visualizerSettings, audio: audioList, clipboard: clipboardList, updates: updatesPanel })[root.expanded] ?? null
+            sourceComponent: ({ wifi: wifiList, bluetooth: bluetoothList, airdrop: airdropList, power: powerList, awake: awakeList, workspaces: workspaceStyleList, themes: themeList, capture: captureList, visualizer: visualizerSettings, audio: audioList, clipboard: clipboardList, updates: updatesPanel })[root.expanded] ?? null
         }
     }
 
@@ -462,6 +487,14 @@ Item {
 
         PowerProfileList {
             color: "transparent"
+            onPicked: popover.close()
+        }
+    }
+
+    Component {
+        id: awakeList
+
+        KeepAwakeList {
             onPicked: popover.close()
         }
     }

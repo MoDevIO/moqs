@@ -27,12 +27,16 @@ Item {
         onClicked: root.clockClicked()
     }
 
-    // Left of the clock: a recording running, and timers.
+    // Left of the clock: a song starting, a recording running, the screen kept on, and timers.
     Row {
         anchors.right: clock.left
         anchors.rightMargin: 14
         anchors.verticalCenter: parent.verticalCenter
         spacing: 14
+
+        SongTitle {
+            anchors.verticalCenter: parent.verticalCenter
+        }
 
         PrivacyDot {
             anchors.verticalCenter: parent.verticalCenter
@@ -42,15 +46,29 @@ Item {
             anchors.verticalCenter: parent.verticalCenter
         }
 
+        AwakeCup {
+            anchors.verticalCenter: parent.verticalCenter
+        }
+
         TimerCountdown {
             anchors.verticalCenter: parent.verticalCenter
         }
     }
 
-    VocabDue {
+    // Right of it: words due, and the lesson.
+    Row {
         anchors.left: clock.right
         anchors.leftMargin: 14
         anchors.verticalCenter: parent.verticalCenter
+        spacing: 14
+
+        VocabDue {
+            anchors.verticalCenter: parent.verticalCenter
+        }
+
+        LessonNow {
+            anchors.verticalCenter: parent.verticalCenter
+        }
     }
 
     Row {
@@ -81,6 +99,11 @@ Item {
         }
 
         Battery {
+            anchors.verticalCenter: parent.verticalCenter
+        }
+
+        // Last, next to the corner the notifications come from.
+        NotifBell {
             anchors.verticalCenter: parent.verticalCenter
         }
     }

@@ -59,6 +59,7 @@ Rectangle {
         anchors.fill: parent
         cursorShape: Qt.PointingHandCursor
         onClicked: {
+            root.modelData.seen = true;
             const action = root.notif?.actions.find(a => a.identifier === "default");
             if (action)
                 action.invoke();

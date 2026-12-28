@@ -24,11 +24,27 @@ Item {
 
     readonly property real centreHeight: Math.min(centre.wantedHeight, maxHeight)
 
+    // On closing too, for those that came while it was open.
     onCentreOpenChanged: {
+        Notifs.markSeen();
         if (centreOpen)
             Notifs.hidePopups();
         else
             holdOpen = false;
+        Notifs.expanded = [];
+    }
+
+    // The bar's bell; as after a pull, it stays until the pointer has been on it.
+    Connections {
+        target: Notifs
+
+        function onCentreWanted(screen: string): void {
+            if (screen !== root.screen.name)
+                return;
+            const open = !root.centreOpen;
+            root.centreOpen = open;
+            root.holdOpen = open;
+        }
     }
 
     function dragTo(h: real): void {
@@ -95,11 +111,13 @@ Item {
 
             Repeater {
                 model: ScriptModel {
-                    values: [...Notifs.popups]
+                    objectProp: "key"
+                    values: Notifs.grouped(Notifs.popups)
                 }
 
-                NotifCard {
+                NotifGroup {
                     width: popups.width - popups.padding * 2
+                    popupOn: root.screen.name
                 }
             }
         }
@@ -140,6 +158,24 @@ Item {
                 }
 
                 Text {
+                    Layout.rightMargin: 8
+                    text: Notifs.dnd ? "\u{F009B}" : "\u{F009A}"
+                    color: Notifs.dnd || dndArea.containsMouse ? Config.colours.text : Config.colours.subtext
+                    font.family: Config.font.family
+                    font.pointSize: Config.font.size
+
+                    MouseArea {
+                        id: dndArea
+
+                        anchors.fill: parent
+                        anchors.margins: -4
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: Notifs.setDnd(!Notifs.dnd)
+                    }
+                }
+
+                Text {
                     visible: Notifs.list.length > 0
                     text: "Clear all"
                     color: clear.containsMouse ? Config.colours.text : Config.colours.subtext
@@ -169,7 +205,7 @@ Item {
                 bottomPadding: 16
                 horizontalAlignment: Text.AlignHCenter
                 verticalAlignment: Text.AlignTop
-                text: "No notifications"
+                text: Notifs.dnd ? "No notifications · Do not disturb is on" : "No notifications"
                 color: Config.hint
                 font.family: Config.font.family
                 font.pointSize: Config.font.small
@@ -193,10 +229,11 @@ Item {
                 boundsBehavior: Flickable.StopAtBounds
 
                 model: ScriptModel {
-                    values: [...Notifs.list]
+                    objectProp: "key"
+                    values: Notifs.grouped(Notifs.list)
                 }
 
-                delegate: NotifCard {
+                delegate: NotifGroup {
                     width: list.width
                 }
             }

@@ -563,7 +563,27 @@ Scope {
                 anchors.bottom: parent.bottom
                 anchors.bottomMargin: root.side
             }
+
+            // The lesson in the bar or the homework reminder was clicked; as after a pull, the dashboard stays until the
+            // pointer has been on it.
+            Connections {
+                target: School
+
+                function onTimetableWanted(screen: string, toggle: bool): void {
+                    if (screen !== root.modelData.name)
+                        return;
+                    const open = !toggle || !dash.open;
+                    dash.open = open;
+                    dash.holdOpen = open;
+                }
+            }
         }
+    }
+
+    // Keeps the screen on (see KeepAwake).
+    IdleInhibitor {
+        window: win
+        enabled: KeepAwake.on
     }
 
     component Exclusion: PanelWindow {

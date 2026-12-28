@@ -2,6 +2,7 @@ pragma Singleton
 
 import QtQuick
 import Quickshell
+import Quickshell.Hyprland
 import Quickshell.Io
 import qs.config
 
@@ -22,7 +23,8 @@ import qs.config
 //
 // The upcoming days' lessons as last seen are kept in $XDG_STATE_HOME/moqs/school-seen.json,
 // so changes (cancelled, added, moved, new room or teacher) are notified even when they were
-// made while the shell wasn't running.
+// made while the shell wasn't running. Homework still open for the next day is reminded of once
+// a day, from Config.school.remindAt on; the day of the last reminder is in homework-reminded.
 Singleton {
     id: root
 
@@ -111,6 +113,67 @@ Singleton {
                 rows.push([l]);
         }
         return rows;
+    }
+
+    // The timetable is asked for on this screen, by the lesson in the bar (which
+    // closes it again too) or the homework reminder.
+    signal timetableWanted(screen: string, toggle: bool)
+
+    // The day homework was last reminded of, or -1 until that's known.
+    property int remindedOn: -1
+
+    function remind(): void {
+        if (remindedOn < 0 || remindedOn === today || !examsLoaded || Config.school.remindAt < 0 || time < Config.school.remindAt)
+            return;
+        const due = homework.filter(h => !h.done && h.due === addDays(today, 1));
+        if (!due.length)
+            return;
+        remindedOn = today;
+        remindedFile.setText(`${today}\n`);
+        reminder.command = ["notify-send", "-a", "Homework", "-i", "x-office-calendar", "-A", "default=Open", "--", `${due.length} due tomorrow`, Markup.plain(due.map(h => `${h.subject}: ${h.text}`).join("\n"))];
+        reminder.running = true;
+    }
+
+    // notify-send waits for a click on the notification and prints the action.
+    Process {
+        id: reminder
+
+        stdout: StdioCollector {
+            onStreamFinished: if (text.trim() === "default")
+                root.timetableWanted(Hyprland.focusedMonitor?.name ?? "", false)
+        }
+    }
+
+    FileView {
+        id: remindedFile
+
+        path: root.seenPath.replace(/[^\/]*$/, "homework-reminded")
+        printErrors: false
+        onLoaded: {
+            root.remindedOn = Number(text().trim()) || 0;
+            root.remind();
+        }
+        onLoadFailed: {
+            root.remindedOn = 0;
+            root.remind();
+        }
+    }
+
+    // For the bar: "Maths · 12 min left" in a lesson, "Maths · R 204 · in 8 min" up to
+    // Config.school.soon minutes before one, else "".
+    function nowOrNext(at: date): string {
+        const day = dateInt(at);
+        const t = at.getHours() * 60 + at.getMinutes();
+        const todays = lessons.filter(l => l.date === day && !l.cancelled);
+        const names = list => list.map(l => l.subject).filter((s, i, a) => a.indexOf(s) === i).join(", ");
+        const running = todays.filter(l => minutes(l.start) <= t && t < minutes(l.end));
+        if (running.length)
+            return `${names(running)} · ${Math.min(...running.map(l => minutes(l.end))) - t} min left`;
+        const first = Math.min(...todays.map(l => minutes(l.start)).filter(m => m > t));
+        if (first - t > Config.school.soon)
+            return "";
+        const next = todays.filter(l => minutes(l.start) === first);
+        return [names(next), next.length === 1 ? next[0].rooms : "", `in ${first - t} min`].filter(x => x).join(" · ");
     }
 
     // Rooms whose lessons count as cancelled, lower case.
@@ -386,6 +449,7 @@ Singleton {
             remoteHomework = items.filter(i => i.kind === "homework").map(homeworkOf).filter(h => !h.done || !h.due || h.due >= today);
             remoteExams = items.filter(i => i.kind === "exam" && i.day).map(examOf);
             examsLoaded = true;
+            remind();
             finish();
         }, finish);
     }
@@ -653,6 +717,7 @@ Singleton {
         onTriggered: {
             const day = root.today;
             root.now = new Date();
+            root.remind();
             // A new day needs a new timetable.
             if (root.today !== day || Date.now() - root.lastRefresh > Config.school.refresh * 60 * 1000)
                 root.refresh();

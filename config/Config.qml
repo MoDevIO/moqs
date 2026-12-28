@@ -20,6 +20,9 @@ Singleton {
         readonly property bool showBatteryPercentage: false
         // Download or upload rate (bytes per second) above which the bar shows the rates.
         readonly property real netThreshold: 100000
+        // ms a song's title shows when it starts, and how wide it may get.
+        readonly property int songTime: 6000
+        readonly property int songWidth: 260
     }
 
     readonly property QtObject workspaces: QtObject {
@@ -119,6 +122,10 @@ Singleton {
     readonly property QtObject school: QtObject {
         // Days ahead fetched to find the next school day, and homework looked at.
         readonly property int days: 14
+        // Minutes before a lesson the bar starts to show it.
+        readonly property int soon: 30
+        // When homework still open for the next day is reminded of, as HHMM; -1 for never.
+        readonly property int remindAt: 1600
         // Days open homework stays listed once it's overdue.
         readonly property int overdueDays: 14
         // Days ahead exams are looked for.

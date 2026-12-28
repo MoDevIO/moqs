@@ -3,7 +3,8 @@ import QtQuick.Layouts
 import Quickshell.Services.Pipewire
 import qs.config
 
-// Audio outputs to pick from; the default one is white.
+// Audio outputs to pick from, the default one white, and below them the apps playing something,
+// each with its volume.
 Item {
     id: root
 
@@ -63,6 +64,12 @@ Item {
             color: Config.colours.subtext
             font.family: Config.font.family
             font.pointSize: Config.font.small
+        }
+
+        AppVolumes {
+            Layout.fillWidth: true
+            Layout.margins: 8
+            visible: streams.length > 0
         }
     }
 }
