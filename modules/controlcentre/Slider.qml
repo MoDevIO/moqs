@@ -1,7 +1,8 @@
 import QtQuick
 import qs.config
 
-// Thick slider with its icon inside the track. Clicking the icon calls iconClicked.
+// Thick slider with its icon inside the track. Clicking the icon calls iconClicked; pressed
+// there, it only slides once the pointer has clearly moved.
 Item {
     id: root
 
@@ -45,6 +46,9 @@ Item {
     MouseArea {
         id: drag
 
+        // Where the icon was pressed, or -1 once it's a drag.
+        property real iconX: -1
+
         function update(x: real): void {
             root.moved(Math.max(0, Math.min(1, x / width)));
         }
@@ -52,12 +56,18 @@ Item {
         anchors.fill: parent
         cursorShape: Qt.PointingHandCursor
         onPressed: mouse => {
-            if (mouse.x > track.height)
+            iconX = mouse.x <= track.height ? mouse.x : -1;
+            if (iconX < 0)
                 update(mouse.x);
         }
-        onPositionChanged: mouse => update(mouse.x)
-        onClicked: mouse => {
-            if (mouse.x <= track.height)
+        onPositionChanged: mouse => {
+            if (iconX >= 0 && Math.abs(mouse.x - iconX) < 10)
+                return;
+            iconX = -1;
+            update(mouse.x);
+        }
+        onClicked: {
+            if (iconX >= 0)
                 root.iconClicked();
         }
         onWheel: wheel => root.moved(Math.max(0, Math.min(1, root.value + (wheel.angleDelta.y > 0 ? 0.05 : -0.05))))

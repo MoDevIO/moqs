@@ -4,8 +4,8 @@ import QtQuick
 import Quickshell
 import Quickshell.Services.UPower
 
-// Warns when the battery runs low: a notification at 15 %, an urgent one at 5 %, each once
-// until the laptop is plugged in or the battery is back above it. Also the time left (to
+// Warns when the battery runs low: a notification at 15% and another at 5%, each once and
+// staying until dismissed, until the laptop is plugged in or the battery is back above it. Also the time left (to
 // empty, or to full while charging) and the level icon, for the bar's and the lock screen's battery.
 Singleton {
     id: root
@@ -48,10 +48,10 @@ Singleton {
         if (level <= 0.05 && !warnedCritical) {
             warnedCritical = true;
             warnedLow = true;
-            Quickshell.execDetached(["notify-send", "-a", "Battery", "-u", "critical", "-i", "battery-caution", `Battery at ${Math.round(level * 100)} %`, `${left}Plug in now, or save your work.`]);
+            Quickshell.execDetached(["notify-send", "-a", "Battery", "-u", "critical", "-i", "battery-caution", `Battery at ${Math.round(level * 100)}%`, `${left}Plug in now, or save your work.`]);
         } else if (level <= 0.15 && !warnedLow) {
             warnedLow = true;
-            Quickshell.execDetached(["notify-send", "-a", "Battery", "-i", "battery-low", `Battery at ${Math.round(level * 100)} %`, `${left}Time to plug in.`]);
+            Quickshell.execDetached(["notify-send", "-a", "Battery", "-u", "critical", "-i", "battery-low", `Battery at ${Math.round(level * 100)}%`, `${left}Time to plug in.`]);
         }
     }
 

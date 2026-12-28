@@ -8,8 +8,9 @@ import Quickshell.Io
 // Display arrangement: a panel out of the bar, on the focused screen, to arrange the
 // displays side by side or mirror one onto the others, and to set each one's resolution
 // and scale; changes go through `hyprctl eval 'hl.monitor{…}'` and revert by themselves
-// unless kept within 15 seconds. It does not react to displays being plugged in or out:
-// monitors are left to Hyprland's own config. Opened only over IPC:
+// unless kept within 15 seconds. Kept changes last until Hyprland reads its config again. It
+// does not react to displays being plugged in or out: monitors are left to Hyprland's own
+// config. Opened only over IPC:
 //   qs ipc call displays open   (also close)
 Singleton {
     id: root
@@ -41,9 +42,6 @@ Singleton {
     property var previous: null
     property int countdown: 0
     readonly property int keepSeconds: 15
-
-    readonly property string statePath: `${Quickshell.env("XDG_STATE_HOME") || `${Quickshell.env("HOME")}/.local/state`}/moqs/displays.json`
-    property var saved: ({})
 
     // Built in: laptop panels, preferred as the mirror source.
     function builtIn(name: string): bool {
@@ -117,11 +115,6 @@ Singleton {
 
     function byName(name: string): var {
         return monitors.find(m => m.name === name) ?? null;
-    }
-
-    // The key a set of displays is remembered under.
-    function setupKey(list: var): string {
-        return list.map(m => m.description || m.name).sort().join(" + ");
     }
 
     // Reads the displays, then runs done().
@@ -269,14 +262,6 @@ Singleton {
         ticker.stop();
         countdown = 0;
         previous = null;
-        const s = Object.assign({}, saved);
-        const positions = {};
-        for (const m of monitors)
-            positions[m.description || m.name] = Object.assign({}, layout[m.name] ?? { x: m.x, y: m.y }, { mode: modeOf(m), scale: scaleOf(m) });
-        const source = byName(mirrorSource);
-        s[setupKey(monitors)] = { mode, source: source ? (source.description || source.name) : "", positions };
-        saved = s;
-        stateFile.setText(JSON.stringify(s, null, 1) + "\n");
         open = false;
     }
 
@@ -346,20 +331,6 @@ Singleton {
                 reader.done = null;
                 d?.();
             }
-        }
-    }
-
-    Component.onCompleted: Quickshell.execDetached(["mkdir", "-p", statePath.replace(/\/[^\/]*$/, "")])
-
-    FileView {
-        id: stateFile
-
-        path: root.statePath
-        printErrors: false
-        onLoaded: {
-            try {
-                root.saved = JSON.parse(text()) ?? {};
-            } catch (e) {}
         }
     }
 

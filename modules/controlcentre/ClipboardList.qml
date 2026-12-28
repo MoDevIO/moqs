@@ -1,11 +1,12 @@
 import QtQuick
 import QtQuick.Layouts
+import Quickshell
 import qs.config
 import qs.services
 import qs.modules
 
 // Clipboard history, newest first. Typing filters it; click or Enter copies an entry back,
-// arrows move through the list.
+// arrows move through the list. The bin clears it all once clicked twice.
 Item {
     id: root
 
@@ -66,7 +67,6 @@ Item {
                     font.pointSize: Config.font.small
                     clip: true
 
-                    onTextChanged: list.currentIndex = 0
                     onAccepted: root.pick(root.shown[list.currentIndex])
                     Keys.onDownPressed: list.incrementCurrentIndex()
                     Keys.onUpPressed: list.decrementCurrentIndex()
@@ -75,28 +75,47 @@ Item {
                         anchors.verticalCenter: parent.verticalCenter
                         visible: !search.text
                         text: "Search clipboard"
-                        color: Config.colours.muted
+                        color: Config.hint
                         font: search.font
                     }
                 }
             }
 
-            // Clear the whole history.
+            // Clear the whole history: asks once more.
             Rectangle {
-                implicitWidth: 32
+                id: clearButton
+
+                property bool asking
+
+                implicitWidth: clearText.implicitWidth + 16
                 implicitHeight: 32
                 radius: Config.radius(height / 2)
                 visible: Clipboard.entries.length > 0
-                color: clearArea.containsMouse ? Config.colours.buttonHover : Config.colours.button
+                color: asking ? Config.colours.red : clearArea.containsMouse ? Config.colours.buttonHover : Config.colours.button
 
                 Surface {}
 
+                Timer {
+                    id: sure
+
+                    interval: 400
+                }
+
+                Timer {
+                    id: clearTimer
+
+                    interval: 3000
+                    onTriggered: clearButton.asking = false
+                }
+
                 Text {
+                    id: clearText
+
                     anchors.centerIn: parent
-                    text: "\u{F0A7A}"
-                    color: clearArea.containsMouse ? Config.colours.red : Config.colours.subtext
+                    text: clearButton.asking ? "Clear all?" : "\u{F0A7A}"
+                    color: clearButton.asking ? "#000000" : clearArea.containsMouse ? Config.colours.red : Config.colours.subtext
                     font.family: Config.font.family
-                    font.pointSize: Config.font.size
+                    font.pointSize: clearButton.asking ? Config.font.small : Config.font.size
                 }
 
                 MouseArea {
@@ -105,7 +124,18 @@ Item {
                     anchors.fill: parent
                     hoverEnabled: true
                     cursorShape: Qt.PointingHandCursor
-                    onClicked: Clipboard.wipe()
+                    onClicked: {
+                        // A double click isn't an answer.
+                        if (sure.running)
+                            return;
+                        clearButton.asking = !clearButton.asking;
+                        if (clearButton.asking) {
+                            clearTimer.restart();
+                            sure.restart();
+                        } else {
+                            Clipboard.wipe();
+                        }
+                    }
                 }
             }
         }
@@ -124,7 +154,21 @@ Item {
             spacing: 2
             boundsBehavior: Flickable.StopAtBounds
             highlightMoveDuration: 0
-            model: root.shown
+            // A copy made meanwhile leaves the picked entry picked; a new search starts at the top.
+            model: ScriptModel {
+                property string query
+
+                objectProp: "id"
+                values: root.shown
+                onValuesChanged: {
+                    list.forceLayout();
+                    if (query !== search.text || list.currentIndex < 0) {
+                        query = search.text;
+                        list.currentIndex = 0;
+                        list.positionViewAtBeginning();
+                    }
+                }
+            }
 
             delegate: Rectangle {
                 id: row
@@ -181,6 +225,7 @@ Item {
 
                     Text {
                         Layout.fillWidth: true
+                        textFormat: Text.PlainText
                         text: Clipboard.describe(row.entry)
                         elide: Text.ElideRight
                         maximumLineCount: 1

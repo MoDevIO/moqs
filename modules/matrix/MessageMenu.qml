@@ -275,15 +275,16 @@ Item {
                     }
                     Keys.onEscapePressed: root.close()
 
+                    // A pointing hand over the field, as over everything clickable.
                     HoverHandler {
-                        cursorShape: Qt.IBeamCursor
+                        cursorShape: Qt.PointingHandCursor
                     }
 
                     Text {
                         anchors.verticalCenter: parent.verticalCenter
                         visible: !search.text
                         text: "Search emoji"
-                        color: Config.colours.muted
+                        color: Config.hint
                         font: search.font
                     }
                 }

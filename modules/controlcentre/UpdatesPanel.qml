@@ -3,6 +3,7 @@ import QtQuick.Layouts
 import Quickshell
 import qs.config
 import qs.services
+import qs.modules
 
 // Behind the Updates tile, and opened by the bar's snowflake: how far nixpkgs is behind, the
 // update running or last run (its steps, the inputs it moved, the packages whose version
@@ -100,7 +101,7 @@ Item {
             Text {
                 Layout.fillWidth: true
                 text: `${Updates.flake.replace(Quickshell.env("HOME"), "~")} · ${Updates.host}`
-                color: Config.colours.muted
+                color: Config.hint
                 font.family: Config.font.family
                 font.pointSize: Config.font.small
                 elide: Text.ElideMiddle
@@ -136,7 +137,7 @@ Item {
 
                     Text {
                         text: ({ done: "\u{F012C}", running: "\u{F0996}", failed: "\u{F0156}", skipped: "\u{F0374}", todo: "\u{F0766}" })[stepRow.state]
-                        color: ({ done: Config.colours.green, running: Config.colours.text, failed: Config.colours.red })[stepRow.state] ?? Config.colours.muted
+                        color: ({ done: Config.colours.green, running: Config.colours.text, failed: Config.colours.red })[stepRow.state] ?? Config.hint
                         font.family: Config.font.family
                         font.pointSize: Config.font.small
 
@@ -159,7 +160,7 @@ Item {
                     Text {
                         Layout.fillWidth: true
                         text: root.stepNames[stepRow.modelData] + (stepRow.state === "skipped" && root.upToDateRun ? " · nothing changed" : "")
-                        color: stepRow.state === "todo" || stepRow.state === "skipped" ? Config.colours.muted : Config.colours.text
+                        color: stepRow.state === "todo" || stepRow.state === "skipped" ? Config.hint : Config.colours.text
                         font.family: Config.font.family
                         font.pointSize: Config.font.small
                     }
@@ -225,6 +226,12 @@ Item {
             }
 
             Flickable {
+                id: changeView
+
+                SmoothScroll {
+                    flickable: changeView
+                }
+
                 Layout.fillWidth: true
                 Layout.preferredHeight: Math.min(changeList.implicitHeight, 180)
                 contentHeight: changeList.implicitHeight
@@ -285,6 +292,7 @@ Item {
 
                 anchors.fill: parent
                 anchors.margins: 6
+                textFormat: Text.PlainText
                 text: Updates.tail.join("\n")
                 wrapMode: Text.WrapAnywhere
                 maximumLineCount: 12
@@ -299,7 +307,7 @@ Item {
             Layout.fillWidth: true
             spacing: 6
 
-            Button {
+            PillButton {
                 visible: !Updates.running
                 text: root.confirming ? "Click again to update" : "Update now"
                 primary: true
@@ -314,7 +322,7 @@ Item {
                 }
             }
 
-            Button {
+            PillButton {
                 visible: !Updates.running
                 text: "Check"
                 onClicked: Updates.check()
@@ -324,44 +332,11 @@ Item {
                 Layout.fillWidth: true
             }
 
-            Button {
+            PillButton {
                 visible: root.ran
                 text: "Log"
                 onClicked: Qt.openUrlExternally(`file://${Updates.logPath}`)
             }
-        }
-    }
-
-    component Button: Rectangle {
-        id: button
-
-        property string text
-        property bool primary
-
-        signal clicked
-
-        implicitWidth: label.implicitWidth + 24
-        implicitHeight: 30
-        radius: Config.radius(height / 2)
-        color: primary ? (area.containsMouse ? Qt.lighter(Config.colours.active, 1.1) : Config.colours.active) : area.containsMouse ? Config.colours.buttonHover : Config.colours.button
-
-        Text {
-            id: label
-
-            anchors.centerIn: parent
-            text: button.text
-            color: button.primary ? Config.colours.activeText : Config.colours.text
-            font.family: Config.font.family
-            font.pointSize: Config.font.small
-        }
-
-        MouseArea {
-            id: area
-
-            anchors.fill: parent
-            hoverEnabled: true
-            cursorShape: Qt.PointingHandCursor
-            onClicked: button.clicked()
         }
     }
 }

@@ -170,7 +170,7 @@ Item {
                 horizontalAlignment: Text.AlignHCenter
                 verticalAlignment: Text.AlignTop
                 text: "No notifications"
-                color: Config.colours.muted
+                color: Config.hint
                 font.family: Config.font.family
                 font.pointSize: Config.font.small
             }

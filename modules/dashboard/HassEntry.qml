@@ -54,6 +54,7 @@ Rectangle {
 
         Text {
             Layout.fillWidth: true
+            textFormat: Text.PlainText
             text: entry.item ? HomeAssistant.name(entry.item) : ""
             elide: Text.ElideRight
             color: entry.active ? Config.colours.activeText : Config.colours.text
@@ -63,6 +64,7 @@ Rectangle {
 
         Text {
             visible: text !== ""
+            textFormat: Text.PlainText
             text: entry.trailing
             color: entry.active ? Qt.alpha(Config.colours.activeText, 0.6) : Config.colours.subtext
             font.family: Config.font.family

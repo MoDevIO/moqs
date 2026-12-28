@@ -175,7 +175,7 @@ Item {
                     Text {
                         visible: Greeter.sessions.length > 1
                         text: "\u{F0140}"
-                        color: Config.colours.muted
+                        color: Config.hint
                         font.family: Config.font.family
                         font.pointSize: Config.font.small
                     }
@@ -367,7 +367,7 @@ Item {
         signal clicked
 
         text: icon
-        color: chevronArea.containsMouse ? Config.colours.text : Config.colours.muted
+        color: chevronArea.containsMouse ? Config.colours.text : Config.hint
         font.family: Config.font.family
         font.pointSize: Config.font.size
 

@@ -225,6 +225,22 @@ Item {
         return out.sort((a, b) => b.score - a.score || root.title(a).localeCompare(root.title(b)));
     }
 
+    // What tells a result from the others, so its row (and it being picked) is kept while the
+    // list around it changes: a message coming in moves rooms, for one.
+    function rowKey(item: var): string {
+        const id = item.app?.id ?? item.room?.meta.room_id ?? item.file?.url ?? item.win?.address ?? item.emoji?.[0] ?? item.pkg?.[0] ?? (item.cmd ? `${item.cmd.entity} ${item.cmd.action}` : "");
+        return `${item.kind} ${id}`;
+    }
+
+    readonly property var rows: {
+        const seen = {};
+        return shown.map(item => {
+            const k = rowKey(item);
+            seen[k] = (seen[k] ?? 0) + 1;
+            return Object.assign({ key: seen[k] > 1 ? `${k} ${seen[k]}` : k }, item);
+        });
+    }
+
     function copy(text: string): void {
         // wl-copy rather than Quickshell.clipboardText: the clipboard needs a focused window,
         // and the launcher's goes away as it closes.
@@ -632,7 +648,7 @@ Item {
                         anchors.verticalCenter: parent.verticalCenter
                         visible: !search.text
                         text: Assistant.pending ? "Enter: yes · Esc: no" : root.assisting ? "Ask a follow-up · Enter" : Assistant.configured ? "Search apps, rooms and files · Tab asks AI" : "Search apps, rooms and files"
-                        color: Config.colours.muted
+                        color: Config.hint
                         font: search.font
                     }
                 }
@@ -718,6 +734,7 @@ Item {
 
                 Text {
                     Layout.fillWidth: true
+                    textFormat: Text.PlainText
                     text: `${HomeAssistant.name({ entity: root.camera, name: "" })} · Esc or Enter closes`
                     elide: Text.ElideRight
                     color: Config.colours.subtext
@@ -741,7 +758,22 @@ Item {
                 boundsBehavior: Flickable.StopAtBounds
                 highlightMoveDuration: 0
                 keyNavigationWraps: true
-                model: root.shown
+                model: ScriptModel {
+                    // What the rows were for; only other words start at the top again.
+                    property string query
+
+                    objectProp: "key"
+                    values: root.rows
+                    onValuesChanged: {
+                        list.forceLayout();
+                        const q = `${root.query}\n${root.nixQuery}`;
+                        if (q !== query || list.currentIndex < 0) {
+                            query = q;
+                            list.currentIndex = 0;
+                            list.positionViewAtBeginning();
+                        }
+                    }
+                }
 
                 Behavior on Layout.preferredHeight {
                     Anim {}
@@ -831,6 +863,7 @@ Item {
                             readonly property bool placeholder: (row.kind === "calc" && !row.modelData.result) || (row.kind === "run" && !row.modelData.command) || (row.kind === "web" && !row.modelData.text) || row.kind === "nixinfo" || row.kind === "hassinfo" || row.kind === "replyinfo" || row.kind === "wininfo"
 
                             Layout.maximumWidth: list.width * 0.6
+                            textFormat: Text.PlainText
                             text: root.title(row.modelData)
                             elide: Text.ElideRight
                             color: placeholder ? Config.colours.subtext : Config.colours.text
@@ -841,6 +874,7 @@ Item {
 
                         Text {
                             Layout.fillWidth: true
+                            textFormat: Text.PlainText
                             text: root.detail(row.modelData)
                             horizontalAlignment: ["calc", "run", "url", "hass"].includes(row.kind) ? Text.AlignRight : Text.AlignLeft
                             elide: row.kind === "file" ? Text.ElideMiddle : Text.ElideRight
@@ -874,7 +908,7 @@ Item {
                 textFormat: Text.StyledText
                 lineHeight: 1.3
                 text: [["Tab", "ask AI"], ["=", "calc, timer"], ["!", "run"], [">", "home"], ["?", "web"], [":", "emoji"], [";", "words"], ["/", "files"], ["#", "nixpkgs"], ["@", "reply"], [",", "windows"]].map(([p, what]) => `<font color="${Config.colours.subtext}">${p}</font>&nbsp;${what}`).join("&nbsp;&nbsp;&nbsp; ")
-                color: Config.colours.muted
+                color: Config.hint
                 font.family: Config.font.family
                 font.pointSize: Config.font.small
             }

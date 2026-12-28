@@ -184,7 +184,7 @@ ColumnLayout {
             Text {
                 visible: root.manage
                 textFormat: Text.StyledText
-                text: [[Vocab.newLeft, Config.colours.blue, "new"], [Vocab.learningCount, Config.colours.red, "learning"], [Vocab.reviewCount, Config.colours.green, "review"]].map(([n, c, what]) => `<font color="${n ? c : Config.colours.muted}">${n}</font> ${what}`).join(" · ")
+                text: [[Vocab.newLeft, Config.colours.blue, "new"], [Vocab.learningCount, Config.colours.red, "learning"], [Vocab.reviewCount, Config.colours.green, "review"]].map(([n, c, what]) => `<font color="${n ? c : Config.hint}">${n}</font> ${what}`).join(" · ")
                 color: Config.colours.subtext
                 font.family: Config.font.family
                 font.pointSize: Config.font.small
@@ -393,7 +393,7 @@ ColumnLayout {
             horizontalAlignment: Text.AlignHCenter
             wrapMode: Text.Wrap
             text: Mnemonic.loading ? "Thinking of mnemonics…" : `No mnemonics: ${Mnemonic.error}`
-            color: Config.colours.muted
+            color: Config.hint
             font.family: Config.font.title
             font.pointSize: Config.font.small
         }
@@ -443,7 +443,7 @@ ColumnLayout {
             horizontalAlignment: Text.AlignHCenter
             wrapMode: Text.Wrap
             text: "Hard to remember? Type # and a mnemonic (a sentence with a word that sounds like it)"
-            color: Config.colours.muted
+            color: Config.hint
             font.family: Config.font.title
             font.pointSize: Config.font.small
         }
@@ -458,7 +458,7 @@ ColumnLayout {
             Text {
                 visible: root.suggested
                 text: `${root.phase === "rate" ? "Alt+" : ""}1–${Mnemonic.suggestions.length} keeps one`
-                color: Config.colours.muted
+                color: Config.hint
                 font.family: Config.font.title
                 font.pointSize: Config.font.small
             }
@@ -589,7 +589,7 @@ ColumnLayout {
                     anchors.verticalCenter: parent.verticalCenter
                     visible: !input.text
                     text: root.phase === "wrong" ? "Type it out to go on" : root.phase === "rate" ? "Enter is Good" : root.item ? "Translation · Enter alone shows it" : root.manage ? "+word = translation" : ""
-                    color: Config.colours.muted
+                    color: Config.hint
                     font: input.font
                 }
             }
@@ -623,7 +623,7 @@ ColumnLayout {
             // A change the server turned down (only admins add words), or what was done.
             text: Vocab.refusal || root.added
             elide: Text.ElideRight
-            color: Vocab.refusal ? Config.colours.red : Config.colours.muted
+            color: Vocab.refusal ? Config.colours.red : Config.hint
             font.family: Config.font.family
             font.pointSize: Config.font.small
         }

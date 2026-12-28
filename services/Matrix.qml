@@ -177,7 +177,7 @@ Singleton {
                 return;
             addEvent(evt);
             version++;
-        });
+        }, () => delete asked[id]);
     }
 
     // Sent, and not deleted since: can be replied to and reacted to.
@@ -213,9 +213,8 @@ Singleton {
     }
 
     // Copies a message's text, or its picture if it has one and no caption; or the part of the
-    // text that's given. wl-copy rather
-    // than Quickshell.clipboardText: the clipboard needs a focused window, which the panel
-    // often isn't.
+    // text that's given. wl-copy rather than Quickshell.clipboardText: the clipboard needs a
+    // focused window, which the panel often isn't.
     function copy(evt: var, part: string): void {
         const img = image(evt);
         const words = part || (img ? caption(evt) : text(evt));
@@ -358,6 +357,7 @@ Singleton {
     // null while there's no query.
     property var searchResults: null
     property bool searching: false
+    property bool searchFailed: false
     property int searchSeq: 0
 
     function searchMessages(query: string): void {
@@ -366,12 +366,14 @@ Singleton {
         if (words.length === 0) {
             searchResults = null;
             searching = false;
+            searchFailed = false;
             return;
         }
         // Quote each word so fts5 syntax characters are matched literally; the last word
         // also matches as a prefix, so results show up while typing.
         const term = words.map(w => `"${w.replace(/"/g, '""')}"`).join(" ") + "*";
         searching = true;
+        searchFailed = false;
         exec("search_local", { search_term: term, limit: 40, sort_by_time: true }, res => {
             // A newer query has started since; drop this answer.
             if (seq !== searchSeq)
@@ -385,6 +387,12 @@ Singleton {
             for (const id of new Set(found.map(evt => evt.room_id)))
                 if (!names[id])
                     loadMembers(id);
+        }, () => {
+            if (seq !== searchSeq)
+                return;
+            searching = false;
+            searchFailed = true;
+            searchResults = [];
         });
     }
 
@@ -433,7 +441,7 @@ Singleton {
             addEvent(evt);
             ensureRoom(roomId).pending.push(evt.rowid);
             version++;
-        }, () => Quickshell.execDetached(["notify-send", "-a", "Matrix", "-i", "dialog-error", `Couldn't send to ${room ? roomName(room) : "the room"}`, message]));
+        }, () => Quickshell.execDetached(["notify-send", "-a", "Matrix", "-i", "dialog-error", "--", `Couldn't send to ${room ? roomName(room) : "the room"}`, Markup.plain(message)]));
     }
 
     // Message notifications. gomuks decides which messages notify (push rules); none are shown
@@ -454,7 +462,7 @@ Singleton {
         const cmd = ["notify-send", "-a", "Matrix", "-A", "default=Open", "-A", "reply=Reply"];
         if (avatar)
             cmd.push("-h", `string:image-path:${avatar}`);
-        cmd.push(sender, body);
+        cmd.push("--", sender, Markup.plain(body));
         messagePrompt.createObject(root, { roomId, command: cmd });
     }
 
@@ -491,8 +499,9 @@ Singleton {
     }
 
     // Messages just sent show as pending until gomuks's timeline has them. With replyTo (an
-    // event) it's a reply to that, with editing it replaces that one's text.
-    function send(roomId: string, message: string, replyTo: var, editing: var): void {
+    // event) it's a reply to that, with editing it replaces that one's text. failed() is called
+    // if gomuks didn't take it.
+    function send(roomId: string, message: string, replyTo: var, editing: var, failed: var): void {
         if (!roomId || !message.trim())
             return;
         const params = { room_id: roomId, text: message };
@@ -516,7 +525,7 @@ Singleton {
                 return;
             ensureRoom(roomId).pending.push(evt.rowid);
             version++;
-        });
+        }, failed);
     }
 
     // Not yet confirmed by gomuks; and failed for good.
@@ -527,6 +536,9 @@ Singleton {
     function failed(evt: var): bool {
         return !!evt?.send_error && evt.send_error !== "not sent";
     }
+
+    // A page of a room's messages couldn't be loaded.
+    signal pageFailed(roomId: string)
 
     // Reloads the newest page of a room and replaces our copy of it with gomuks's. Older pages
     // loaded by scrolling up are kept.
@@ -550,7 +562,7 @@ Singleton {
             const txns = new Set(fetched.map(evt => evt.transaction_id).filter(t => t));
             r.pending = r.pending.filter(rowid => !rows.includes(rowid) && !txns.has(events[rowid]?.transaction_id));
             version++;
-        });
+        }, () => pageFailed(roomId));
     }
 
     // Reloads the open room shortly after it changed; several changes in a row cost one reload.
@@ -582,6 +594,9 @@ Singleton {
             rows.sort((a, b) => events[a].timeline_rowid - events[b].timeline_rowid);
             room.timeline = [...rows, ...room.timeline];
             version++;
+        }, () => {
+            room.paginating = false;
+            pageFailed(roomId);
         });
     }
 

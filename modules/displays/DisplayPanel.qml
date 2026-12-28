@@ -4,6 +4,7 @@ import Quickshell
 import qs.config
 import qs.modules.controlcentre as CC
 import qs.services
+import qs.modules
 
 // The display panel, grown out of the middle of the bar: side by side (drag the displays
 // into place; they snap edge to edge) or mirrored, and the resolution and scale of the
@@ -268,7 +269,7 @@ Item {
 
             Text {
                 Layout.fillWidth: true
-                text: Displays.countdown > 0 ? `Keep these settings? Going back in ${Displays.countdown} s` : stage.mirror ? "Click the display the others should show; its settings show below" : stage.list.length > 1 ? "Drag the displays to arrange them, click one for its settings" : "Only one display is connected"
+                text: Displays.countdown > 0 ? `Keep these settings? Going back in ${Displays.countdown} s` : stage.mirror ? "Click the display the others should show; its settings show below" : stage.list.length > 1 ? "Drag the displays to arrange them, click one for its settings" : "Only one display is connected; its settings are below"
                 wrapMode: Text.Wrap
                 color: Displays.countdown > 0 ? Config.colours.text : Config.colours.subtext
                 font.family: Config.font.family
@@ -351,6 +352,10 @@ Item {
 
                 ListView {
                     id: modes
+
+                    SmoothScroll {
+                        flickable: modes
+                    }
 
                     Layout.fillWidth: true
                     Layout.preferredHeight: Math.min(count, 6) * 32
@@ -452,14 +457,20 @@ Item {
                     Layout.fillWidth: true
                 }
 
-                DisplayButton {
+                PillButton {
+                    implicitHeight: 34
+                    padding: 32
+                    pointSize: Config.font.size
                     text: Displays.countdown > 0 ? "Go back" : "Close"
                     onClicked: Displays.countdown > 0 ? Displays.revert() : Displays.close()
                 }
 
-                DisplayButton {
+                PillButton {
+                    implicitHeight: 34
+                    padding: 32
+                    pointSize: Config.font.size
                     primary: true
-                    enabled: Displays.countdown > 0 || stage.list.length > 1
+                    enabled: Displays.countdown > 0 || stage.list.length > 0
                     text: Displays.countdown > 0 ? "Keep" : "Apply"
                     onClicked: Displays.countdown > 0 ? Displays.keep() : Displays.apply()
                 }

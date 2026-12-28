@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
+import Quickshell
 import Quickshell.Networking
 import qs.config
 import qs.modules
@@ -51,6 +52,11 @@ Rectangle {
         if (!active)
             asking = null;
     }
+    // The popover just drops the list when it closes.
+    Component.onDestruction: {
+        for (const dev of devices)
+            dev.scannerEnabled = false;
+    }
 
     implicitHeight: layout.implicitHeight + 12
     radius: Config.radius(Config.border.rounding - Config.controlCentre.padding / 2)
@@ -89,7 +95,11 @@ Rectangle {
             clip: true
             spacing: 2
             boundsBehavior: Flickable.StopAtBounds
-            model: root.networks
+            // Rows are kept while their network is there, and with one a password being typed.
+            currentIndex: -1
+            model: ScriptModel {
+                values: root.networks
+            }
 
             delegate: ColumnLayout {
                 id: entry
@@ -165,7 +175,7 @@ Rectangle {
                             anchors.verticalCenter: parent.verticalCenter
                             visible: !psk.text
                             text: "Password, then Enter"
-                            color: Config.colours.muted
+                            color: Config.hint
                             font: psk.font
                         }
                     }

@@ -143,6 +143,8 @@ Item {
                     HoverHandler {
                         id: hover
 
+                        cursorShape: Qt.PointingHandCursor
+
                         onHoveredChanged: if (hovered)
                             root.current = button.index
                     }

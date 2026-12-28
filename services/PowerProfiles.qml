@@ -47,7 +47,8 @@ Singleton {
 
     Component.onCompleted: refresh()
 
-    // Low battery: offer power saver once per discharge, while on balanced or performance.
+    // Low battery: offer power saver once per discharge, while on balanced or performance. Not
+    // urgent, unlike BatteryAlerts' warnings further down; it stays in the notification centre.
     readonly property real batteryLevel: UPower.displayDevice?.percentage ?? 1
     readonly property bool lowBattery: UPower.onBattery && (UPower.displayDevice?.isLaptopBattery ?? false) && batteryLevel <= Config.power.lowBattery
     property bool asked
@@ -63,7 +64,7 @@ Singleton {
         if (!lowBattery || asked || !available || profile === "" || profile === "power-saver" || prompt.running)
             return;
         asked = true;
-        prompt.command = ["notify-send", "-a", "Power", "-u", "critical", "-i", "battery-caution",
+        prompt.command = ["notify-send", "-a", "Power", "-i", "battery-caution",
             "-A", "saver=Turn on", "-A", "dismiss=Not now",
             "Battery low", `${Math.round(batteryLevel * 100)}% left. Turn on power saver?`];
         prompt.running = true;

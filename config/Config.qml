@@ -119,6 +119,8 @@ Singleton {
     readonly property QtObject school: QtObject {
         // Days ahead fetched to find the next school day, and homework looked at.
         readonly property int days: 14
+        // Days open homework stays listed once it's overdue.
+        readonly property int overdueDays: 14
         // Days ahead exams are looked for.
         readonly property int examDays: 120
         // Back-to-back lessons with the same details merge into one if the break between
@@ -213,6 +215,9 @@ Singleton {
     // The look comes from Theme.qml, which a theme (see Themes) can replace alone.
     readonly property QtObject font: Theme.font
     readonly property QtObject colours: Theme.colours
+    // Hints, placeholders and other dim text: readable on buttons too, unlike muted, which is
+    // for lines, dots and tracks. A theme without one of its own keeps its muted.
+    readonly property color hint: Theme.colours.hint ?? Theme.colours.muted
 
     readonly property QtObject hyprland: QtObject {
         // Outer gap between windows and the frame.

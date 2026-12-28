@@ -94,6 +94,7 @@ Rectangle {
 
                 Text {
                     Layout.fillWidth: true
+                    textFormat: Text.PlainText
                     text: `${root.notif?.appName || "Notification"} · ${root.ago()}`
                     elide: Text.ElideRight
                     color: Config.colours.subtext
@@ -133,7 +134,8 @@ Rectangle {
             Text {
                 Layout.fillWidth: true
                 visible: text !== ""
-                text: root.notif?.body ?? ""
+                // Without pictures, which would be fetched from wherever they say.
+                text: (root.notif?.body ?? "").replace(/<\s*img\b[^>]*>?/gi, "")
                 textFormat: Text.StyledText
                 wrapMode: Text.Wrap
                 maximumLineCount: 4
@@ -185,6 +187,7 @@ Rectangle {
                             anchors.rightMargin: 8
                             horizontalAlignment: Text.AlignHCenter
                             verticalAlignment: Text.AlignVCenter
+                            textFormat: Text.PlainText
                             text: button.modelData.text
                             elide: Text.ElideRight
                             color: Config.colours.text

@@ -35,7 +35,7 @@ ColumnLayout {
         }
 
         Figure {
-            value: root.stats.recall < 0 ? "–" : `${Math.round(root.stats.recall * 100)} %`
+            value: root.stats.recall < 0 ? "–" : `${Math.round(root.stats.recall * 100)}%`
             caption: "right, 7 days"
         }
     }
@@ -65,7 +65,7 @@ ColumnLayout {
                 Text {
                     Layout.alignment: Qt.AlignHCenter
                     text: dayColumn.modelData
-                    color: dayColumn.modelData ? Config.colours.text : Config.colours.muted
+                    color: dayColumn.modelData ? Config.colours.text : Config.hint
                     font.family: Config.font.family
                     font.pointSize: Config.font.small
                 }
@@ -188,7 +188,7 @@ ColumnLayout {
     Text {
         visible: root.stats.hard.length > 8
         text: `and ${root.stats.hard.length - 8} more (qs ipc call vocab hardWords)`
-        color: Config.colours.muted
+        color: Config.hint
         font.family: Config.font.family
         font.pointSize: Config.font.small
     }

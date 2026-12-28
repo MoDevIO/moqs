@@ -35,8 +35,10 @@ Singleton {
     readonly property QtObject colours: QtObject {
         readonly property color text: "#ffffff"
         readonly property color subtext: "#9a9a9a"
-        // Hints and things switched off: dim, but still readable on black.
+        // Lines, tracks and things switched off.
         readonly property color muted: "#5a5a5a"
+        // Dim text, such as placeholders (Config.hint): 4.5:1 on a button.
+        readonly property color hint: "#8a8a8a"
         readonly property color card: "#141414"
         readonly property color button: "#232323"
         readonly property color buttonHover: "#323232"

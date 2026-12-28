@@ -39,6 +39,7 @@ Item {
         return School.lessons.find(l => !l.cancelled && l.date * 10000 + l.end > now) ?? null;
     }
     readonly property var dueSoon: School.homework.filter(h => !h.done && h.due && h.due <= School.addDays(School.today, 1))
+    readonly property int overdue: dueSoon.filter(h => h.due < School.today).length
     readonly property var nextExam: School.exams[0] ?? null
 
     // Comes up gently once the surface is there.
@@ -166,7 +167,7 @@ Item {
             Tile {
                 visible: School.configured && (root.dueSoon.length > 0 || root.nextExam !== null)
                 icon: root.dueSoon.length ? "\u{F05DA}" : "\u{F18FA}"
-                title: root.dueSoon.length ? `${root.dueSoon.length} due ${root.dueSoon.some(h => h.due <= School.today) ? "today" : "tomorrow"}` : root.nextExam ? `${root.nextExam.subject} exam` : ""
+                title: root.overdue ? `${root.dueSoon.length} due, ${root.overdue} late` : root.dueSoon.length ? `${root.dueSoon.length} due ${root.dueSoon.some(h => h.due <= School.today) ? "today" : "tomorrow"}` : root.nextExam ? `${root.nextExam.subject} exam` : ""
                 detail: root.dueSoon.length ? root.dueSoon.map(h => h.subject).filter((s, i, a) => s && a.indexOf(s) === i).join(", ") : root.nextExam ? School.countdown(root.nextExam.date) : ""
             }
         }

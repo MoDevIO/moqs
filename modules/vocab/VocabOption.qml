@@ -1,7 +1,7 @@
 import QtQuick
 import qs.config
 
-// A setting at the bottom of the vocabulary pane: brighter when on, white under the pointer.
+// A setting at the bottom of the vocabulary pane: white when on or under the pointer.
 Text {
     id: root
 
@@ -9,7 +9,7 @@ Text {
 
     signal clicked
 
-    color: area.containsMouse ? Config.colours.text : on ? Config.colours.subtext : Config.colours.muted
+    color: on || area.containsMouse ? Config.colours.text : Config.hint
     font.family: Config.font.family
     font.pointSize: Config.font.small
 

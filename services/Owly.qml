@@ -158,6 +158,37 @@ Singleton {
         sendTotal = total;
     }
 
+    // Picks files to send with zenity, if it's installed.
+    property bool canChoose: true
+
+    function choose(): void {
+        if (!target || sending || chooser.running)
+            return;
+        chooser.device = target;
+        chooser.running = true;
+    }
+
+    Process {
+        id: chooser
+
+        // Who the files are for; nothing is sent if another one has been picked since.
+        property var device: null
+
+        command: ["zenity", "--file-selection", "--multiple", "--separator=\n", "--title=Send files"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                if (chooser.device === root.target)
+                    root.send(text.split("\n").filter(f => f), []);
+            }
+        }
+    }
+
+    Process {
+        running: true
+        command: ["sh", "-c", "command -v zenity"]
+        onExited: code => root.canChoose = code === 0
+    }
+
     function pick(device: var): void {
         target = device;
         if (!sending)
@@ -238,7 +269,7 @@ Singleton {
                 if (url)
                     linkPrompt.createObject(root, { link: root.unquote(url[1]) });
                 else
-                    notify.exec(["notify-send", "-a", "AirDrop", "-i", "document-save", "File received", line]);
+                    notify.exec(["notify-send", "-a", "AirDrop", "-i", "document-save", "--", "File received", Markup.plain(line)]);
             }
         }
 
@@ -328,7 +359,7 @@ Singleton {
             required property string link
 
             running: true
-            command: ["notify-send", "-a", "AirDrop", "-i", "document-save", "-A", "open=Open", "-A", "copy=Copy", "Link received", link]
+            command: ["notify-send", "-a", "AirDrop", "-i", "document-save", "-A", "open=Open", "-A", "copy=Copy", "--", "Link received", Markup.plain(link)]
             stdout: StdioCollector {
                 onStreamFinished: {
                     const action = text.trim();
@@ -402,7 +433,7 @@ Singleton {
         sendDetail = detail;
         // With the panel closed, tell the user some other way.
         if (!target)
-            notify.exec(["notify-send", "-a", "AirDrop", "-i", "document-send", "--", "AirDrop", detail]);
+            notify.exec(["notify-send", "-a", "AirDrop", "-i", "document-send", "--", "AirDrop", Markup.plain(detail)]);
         else
             sendReset.restart();
     }

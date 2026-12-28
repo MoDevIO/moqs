@@ -499,7 +499,7 @@ Scope {
                 anchors.topMargin: root.top
                 anchors.horizontalCenter: parent.horizontalCenter
                 onClosed: Displays.close()
-                // It shares the launcher's spot; a display plugged in takes it over.
+                // It shares the launcher's spot, and takes it over when opened.
                 onOpenChanged: if (open) {
                     cc.open = false;
                     Games.open = false;

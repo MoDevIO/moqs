@@ -51,7 +51,8 @@ Singleton {
     // Dates whose lessons have been fetched (date: true), so browsing knows what to load.
     property var loaded: ({})
     property bool loadingWeek
-    // Homework due today or later (or without a date): [{ id, subject, text, due, done, mine,
+    // Homework due today or later, and what's still open of the last Config.school.overdueDays
+    // days: [{ id, subject, text, due, done, mine,
     // shared }], subject as its short name; done is your tick on the site, mine whether you
     // made it (so may delete it), shared whether the class sees it.
     property var remoteHomework: []
@@ -371,15 +372,18 @@ Singleton {
             subjectNames = names;
             finish();
         }, finish);
-        // Homework by the day it's due, exams and class tests by their day.
-        api("GET", `/items?from=${isoDate(today)}&to=${isoDate(addDays(today, Config.school.examDays))}`, res => {
+        // Homework by the day it's due, exams and class tests by their day; from a while back,
+        // for homework that's overdue.
+        api("GET", `/items?from=${isoDate(addDays(today, -Config.school.overdueDays))}&to=${isoDate(addDays(today, Config.school.examDays))}`, res => {
             const items = res?.items;
             if (!Array.isArray(items)) {
                 error = "Unexpected answer from klas";
                 finish();
                 return;
             }
-            remoteHomework = items.filter(i => i.kind === "homework").map(homeworkOf);
+            // What's overdue and ticked off goes with the next refresh, not at once, so a wrong
+            // tick can be taken back.
+            remoteHomework = items.filter(i => i.kind === "homework").map(homeworkOf).filter(h => !h.done || !h.due || h.due >= today);
             remoteExams = items.filter(i => i.kind === "exam" && i.day).map(examOf);
             examsLoaded = true;
             finish();
@@ -460,7 +464,7 @@ Singleton {
             if (seen[d]) {
                 const lines = describeChanges(seen[d], now, d);
                 if (lines.length)
-                    Quickshell.execDetached(["notify-send", "-a", "School", "-i", "x-office-calendar", `Timetable changed: ${dayName(d)}`, lines.join("\n")]);
+                    Quickshell.execDetached(["notify-send", "-a", "School", "-i", "x-office-calendar", `Timetable changed: ${dayName(d)}`, Markup.plain(lines.join("\n"))]);
             }
             next[d] = now;
         }
@@ -637,7 +641,9 @@ Singleton {
         api(done ? "PUT" : "DELETE", `/items/${encodeURIComponent(entry.id)}/done`, () => {}, () => set(!done));
     }
 
-    onTokenChanged: if (token) refresh()
+    // Together with configured, which may only follow the token after its handler has run.
+    onTokenChanged: Qt.callLater(refresh)
+    onConfiguredChanged: Qt.callLater(refresh)
     Component.onCompleted: Quickshell.execDetached(["mkdir", "-p", seenPath.replace(/\/[^\/]*$/, "")])
 
     Timer {

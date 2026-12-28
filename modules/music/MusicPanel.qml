@@ -195,6 +195,7 @@ Item {
 
                             Text {
                                 Layout.fillWidth: true
+                                textFormat: Text.PlainText
                                 text: Player.current?.title ?? "Nothing playing"
                                 elide: Text.ElideRight
                                 color: Player.current ? Config.colours.text : Config.colours.subtext
@@ -206,6 +207,7 @@ Item {
                             Text {
                                 Layout.fillWidth: true
                                 visible: !!Player.current
+                                textFormat: Text.PlainText
                                 text: `${Player.current?.artist ?? ""} · ${Player.current?.album ?? ""}`
                                 elide: Text.ElideRight
                                 color: Config.colours.subtext
@@ -217,18 +219,18 @@ Item {
                         Row {
                             spacing: 2
 
-                            Control {
+                            PlayerButton {
                                 icon: "\u{F04AE}"
                                 onClicked: Player.previous()
                             }
 
-                            Control {
+                            PlayerButton {
                                 icon: Player.playing ? "\u{F03E4}" : "\u{F040A}"
                                 primary: true
                                 onClicked: Player.toggle()
                             }
 
-                            Control {
+                            PlayerButton {
                                 icon: "\u{F04AD}"
                                 onClicked: Player.next()
                             }
@@ -336,7 +338,7 @@ Item {
                         anchors.verticalCenter: parent.verticalCenter
                         visible: !search.text
                         text: "Search artists, albums and songs"
-                        color: Config.colours.muted
+                        color: Config.hint
                         font: search.font
                     }
 
@@ -382,6 +384,7 @@ Item {
 
                 Text {
                     Layout.fillWidth: true
+                    textFormat: Text.PlainText
                     text: Navidrome.album ? `${Navidrome.album.name} · ${Navidrome.album.artist}` : Navidrome.artist ? Navidrome.artist.name : "Albums"
                     elide: Text.ElideRight
                     color: Config.colours.text
@@ -405,7 +408,7 @@ Item {
                             required property var modelData
 
                             text: modelData[1]
-                            color: mode.current === modelData[0] ? Config.colours.text : modeArea.containsMouse ? Config.colours.subtext : Config.colours.muted
+                            color: mode.current === modelData[0] ? Config.colours.text : modeArea.containsMouse ? Config.colours.subtext : Config.hint
                             font.family: Config.font.family
                             font.pointSize: Config.font.small
 
@@ -426,7 +429,7 @@ Item {
                 }
 
                 // Play the whole album, or everything by the artist.
-                Control {
+                PlayerButton {
                     visible: !!Navidrome.album || !!Navidrome.artist
                     icon: "\u{F040A}"
                     primary: true
@@ -451,8 +454,23 @@ Item {
                 wrapMode: Text.Wrap
                 horizontalAlignment: Text.AlignHCenter
                 verticalAlignment: Text.AlignVCenter
+                textFormat: Text.PlainText
                 text: Navidrome.error || (Navidrome.loading ? "Loading…" : Navidrome.results ? "No results" : Navidrome.artist ? "Nothing by this artist" : "No albums")
                 color: Navidrome.error ? Config.colours.red : Config.colours.subtext
+                font.family: Config.font.family
+                font.pointSize: Config.font.small
+            }
+
+            // What went wrong while there's still a list to show.
+            Text {
+                Layout.fillWidth: true
+                Layout.leftMargin: Config.controlCentre.padding + 6
+                Layout.rightMargin: Config.controlCentre.padding + 6
+                visible: Navidrome.configured && Navidrome.error !== "" && root.entries.length > 0
+                text: Navidrome.error
+                textFormat: Text.PlainText
+                wrapMode: Text.Wrap
+                color: Config.colours.red
                 font.family: Config.font.family
                 font.pointSize: Config.font.small
             }
@@ -491,7 +509,7 @@ Item {
                             bottomPadding: 4
                             leftPadding: 6
                             text: entry.modelData.data
-                            color: Config.colours.muted
+                            color: Config.hint
                             font.family: Config.font.family
                             font.pointSize: Config.font.small
                         }
@@ -543,37 +561,6 @@ Item {
                     }
                 }
             }
-        }
-    }
-
-    component Control: Rectangle {
-        id: control
-
-        property string icon
-        property bool primary
-
-        signal clicked
-
-        width: 32
-        height: 32
-        radius: Config.radius(16)
-        color: primary ? Config.colours.active : controlArea.containsMouse ? Config.colours.buttonHover : "transparent"
-
-        Text {
-            anchors.centerIn: parent
-            text: control.icon
-            color: control.primary ? Config.colours.activeText : Config.colours.text
-            font.family: Config.font.family
-            font.pointSize: Config.font.icon
-        }
-
-        MouseArea {
-            id: controlArea
-
-            anchors.fill: parent
-            hoverEnabled: true
-            cursorShape: Qt.PointingHandCursor
-            onClicked: control.clicked()
         }
     }
 

@@ -144,7 +144,7 @@ ColumnLayout {
                 anchors.verticalCenter: parent.verticalCenter
                 visible: !input.text
                 text: root.checking ? "Checking…" : root.placeholder
-                color: Config.colours.muted
+                color: Config.hint
                 font.family: Config.font.family
                 font.pointSize: Config.font.size
             }

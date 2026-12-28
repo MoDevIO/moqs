@@ -58,6 +58,7 @@ Card {
                         Layout.leftMargin: 4
                         visible: text !== ""
                         // A lone slider has no room for its name, so it goes above.
+                        textFormat: Text.PlainText
                         text: section.modelData.title || (section.modelData.type === "toggle" && section.modelData.items.length === 1 && HomeAssistant.brightness(section.modelData.items[0].entity) >= 0 ? HomeAssistant.name(section.modelData.items[0]) : "")
                         color: Config.colours.subtext
                         font.family: Config.font.family
@@ -221,6 +222,7 @@ Card {
                         Text {
                             width: parent.width
                             horizontalAlignment: Text.AlignHCenter
+                            textFormat: Text.PlainText
                             text: HomeAssistant.value(value.modelData.entity)
                             elide: Text.ElideRight
                             color: Config.colours.text
@@ -232,6 +234,7 @@ Card {
                         Text {
                             width: parent.width
                             horizontalAlignment: Text.AlignHCenter
+                            textFormat: Text.PlainText
                             text: HomeAssistant.name(value.modelData)
                             elide: Text.ElideRight
                             color: Config.colours.subtext

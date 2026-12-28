@@ -3,7 +3,8 @@ import QtQuick.Layouts
 import qs.config
 import qs.services
 
-// Drop target for sending files to the device picked in the control centre.
+// Drop target for sending files to the device picked in the control centre; a click on it
+// picks them from a dialog instead (with zenity installed).
 // Stays open while files are fetched from elsewhere; closed with its × button.
 Item {
     id: root
@@ -155,6 +156,13 @@ Item {
                     }
                 }
 
+                MouseArea {
+                    anchors.fill: parent
+                    enabled: Owly.canChoose && !zone.busy
+                    cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
+                    onClicked: Owly.choose()
+                }
+
                 ColumnLayout {
                     anchors.centerIn: parent
                     width: parent.width - 24
@@ -201,7 +209,7 @@ Item {
                     Text {
                         Layout.fillWidth: true
                         horizontalAlignment: Text.AlignHCenter
-                        text: Owly.sendState === "idle" ? (zone.hovered ? "Release to send" : "Drag files to send here") : zone.progressing ? `${Math.floor(zone.progress * 100)} % · ${zone.size(Owly.sendSent)} of ${zone.size(Owly.sendTotal)}${zone.eta(Owly.sendRemaining)}` : Owly.sendDetail
+                        text: Owly.sendState === "idle" ? (zone.hovered ? "Release to send" : Owly.canChoose ? "Drag files here, or click to choose" : "Drag files to send here") : zone.progressing ? `${Math.floor(zone.progress * 100)}% · ${zone.size(Owly.sendSent)} of ${zone.size(Owly.sendTotal)}${zone.eta(Owly.sendRemaining)}` : Owly.sendDetail
                         textFormat: Text.PlainText
                         elide: Text.ElideRight
                         color: Owly.sendState === "failed" ? Config.colours.red : Config.colours.subtext

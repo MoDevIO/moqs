@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
+import Quickshell
 import Quickshell.Bluetooth
 import qs.config
 import qs.modules
@@ -43,6 +44,8 @@ Rectangle {
 
     // Look for new devices only while the list is shown.
     onActiveChanged: if (adapter?.enabled) adapter.discovering = active
+    // The popover just drops the list when it closes.
+    Component.onDestruction: if (adapter?.enabled) adapter.discovering = false
 
     implicitHeight: layout.implicitHeight + 12
     radius: Config.radius(Config.border.rounding - Config.controlCentre.padding / 2)
@@ -81,7 +84,10 @@ Rectangle {
             clip: true
             spacing: 2
             boundsBehavior: Flickable.StopAtBounds
-            model: root.devices
+            currentIndex: -1
+            model: ScriptModel {
+                values: root.devices
+            }
 
             delegate: ListRow {
                 id: row

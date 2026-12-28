@@ -128,6 +128,7 @@ Card {
 
                                 Text {
                                     Layout.fillWidth: true
+                                    textFormat: Text.PlainText
                                     text: lesson.modelData.subject
                                     elide: Text.ElideRight
                                     color: lesson.fg
@@ -161,6 +162,7 @@ Card {
                             Text {
                                 Layout.fillWidth: true
                                 visible: text !== ""
+                                textFormat: Text.PlainText
                                 text: homeworkHover.hovered ? lesson.homework.map(h => h.text || "Homework").join(" · ") : [lesson.modelData.teachers, lesson.modelData.rooms].filter(x => x).join(" · ")
                                 elide: Text.ElideRight
                                 color: lesson.dim
@@ -171,6 +173,7 @@ Card {
                             Text {
                                 Layout.fillWidth: true
                                 visible: text !== ""
+                                textFormat: Text.PlainText
                                 text: lesson.modelData.text
                                 wrapMode: Text.Wrap
                                 maximumLineCount: 2

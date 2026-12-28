@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Layouts
 import qs.config
 import qs.services
+import qs.modules
 
 // The launcher's conversation with the assistant (Assistant): each question, each tool it
 // used (✓ done, ✗ failed or declined), its answers, and what waits for a yes, newest at the
@@ -13,6 +14,10 @@ Flickable {
     contentHeight: column.implicitHeight
     clip: true
     boundsBehavior: Flickable.StopAtBounds
+
+    SmoothScroll {
+        flickable: root
+    }
 
     onContentHeightChanged: contentY = Math.max(0, contentHeight - height)
 
@@ -39,6 +44,7 @@ Flickable {
                 Text {
                     Layout.fillWidth: true
                     visible: entry.kind === "user"
+                    textFormat: Text.PlainText
                     text: `› ${entry.modelData.text}`
                     wrapMode: Text.Wrap
                     color: Config.colours.subtext
@@ -53,13 +59,14 @@ Flickable {
 
                     Text {
                         text: entry.modelData.icon ?? ""
-                        color: Config.colours.muted
+                        color: Config.hint
                         font.family: Config.font.family
                         font.pointSize: Config.font.small
                     }
 
                     Text {
                         Layout.fillWidth: true
+                        textFormat: Text.PlainText
                         text: entry.modelData.text
                         elide: Text.ElideRight
                         color: Config.colours.subtext
@@ -79,11 +86,12 @@ Flickable {
                     Layout.fillWidth: true
                     Layout.leftMargin: 22
                     visible: entry.kind === "tool" && entry.modelData.ok !== undefined && !!entry.modelData.detail
+                    textFormat: Text.PlainText
                     text: entry.modelData.detail ?? ""
                     wrapMode: Text.WrapAnywhere
                     maximumLineCount: 3
                     elide: Text.ElideRight
-                    color: Config.colours.muted
+                    color: Config.hint
                     font.family: Config.font.family
                     font.pointSize: Config.font.small - 1
                 }
@@ -153,6 +161,7 @@ Flickable {
                 Text {
                     Layout.fillWidth: true
                     visible: !!Assistant.pending?.detail
+                    textFormat: Text.PlainText
                     text: Assistant.pending?.detail ?? ""
                     wrapMode: Text.WrapAnywhere
                     color: Config.colours.text

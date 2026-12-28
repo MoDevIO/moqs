@@ -62,6 +62,7 @@ Rectangle {
 
         Text {
             visible: text !== ""
+            textFormat: Text.PlainText
             text: root.subtitle
             color: root.active ? Qt.alpha(Config.colours.activeText, 0.6) : Config.colours.subtext
             font.family: Config.font.family
@@ -70,6 +71,7 @@ Rectangle {
 
         Text {
             visible: text !== ""
+            textFormat: Text.PlainText
             text: root.trailing
             color: root.active ? Qt.alpha(Config.colours.activeText, 0.6) : Config.colours.subtext
             font.family: Config.font.family

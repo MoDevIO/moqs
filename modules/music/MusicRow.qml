@@ -56,6 +56,7 @@ Rectangle {
 
             Text {
                 Layout.fillWidth: true
+                textFormat: Text.PlainText
                 text: root.title
                 elide: Text.ElideRight
                 color: root.active ? Config.colours.activeText : Config.colours.text
@@ -67,6 +68,7 @@ Rectangle {
             Text {
                 Layout.fillWidth: true
                 visible: text !== ""
+                textFormat: Text.PlainText
                 text: root.subtitle
                 elide: Text.ElideRight
                 color: root.active ? Qt.alpha(Config.colours.activeText, 0.6) : Config.colours.subtext
@@ -77,6 +79,7 @@ Rectangle {
 
         Text {
             visible: text !== ""
+            textFormat: Text.PlainText
             text: root.trailing
             color: root.active ? Qt.alpha(Config.colours.activeText, 0.6) : Config.colours.subtext
             font.family: Config.font.family

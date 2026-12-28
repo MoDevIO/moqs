@@ -239,6 +239,7 @@ in
             libnotify
             (tesseract.override { enableLanguages = cfg.capture.ocrLanguages; })
             wf-recorder
+            zenity
             wl-clipboard
             xdg-utils
           ]

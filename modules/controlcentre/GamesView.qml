@@ -5,6 +5,7 @@ import Quickshell
 import Quickshell.Widgets
 import qs.config
 import qs.services
+import qs.modules
 
 // The games menu the control centre turns into (see Games): a grid of covers, the last
 // played first, Steam itself at the end; a game without one shows its icon on a card of the same shape. Arrows or a
@@ -101,6 +102,10 @@ Item {
 
     GridView {
         id: grid
+
+        SmoothScroll {
+            flickable: grid
+        }
 
         width: parent.width + Config.games.spacing
         height: Math.min(root.rows, Config.games.rows) * root.cellH
@@ -455,6 +460,7 @@ Item {
 
                 Text {
                     Layout.fillWidth: true
+                    textFormat: Text.PlainText
                     text: launch.game?.name ?? ""
                     color: Config.colours.text
                     font.family: Config.font.title
@@ -496,7 +502,7 @@ Item {
                 Text {
                     Layout.topMargin: 4
                     text: Games.pads ? "B to hide" : "Esc to hide"
-                    color: Config.colours.muted
+                    color: Config.hint
                     font.family: Config.font.family
                     font.pointSize: Config.font.small
                 }

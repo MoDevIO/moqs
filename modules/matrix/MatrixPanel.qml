@@ -115,6 +115,46 @@ Item {
         input.forceActiveFocus();
     }
 
+    // Why the last message wasn't sent, for a while, or "".
+    property string sendError
+
+    // Sends what's in the field. If gomuks doesn't take it, it goes back in the field, or into a
+    // notification if something else is going on there by then.
+    function submit(): void {
+        // Emptying a message doesn't delete it.
+        if (!input.text.trim())
+            return;
+        const id = roomId;
+        const text = input.text;
+        const reply = replyTo;
+        const edited = editing;
+        const name = Matrix.roomName(room);
+        sendError = "";
+        Matrix.send(id, text, reply, edited, () => {
+            if (roomId !== id || input.text || replyTo || editing) {
+                Quickshell.execDetached(["notify-send", "-a", "Matrix", "-u", "critical", "-i", "dialog-error", "--", `Couldn't send to ${name}`, Markup.plain(text)]);
+                return;
+            }
+            replyTo = reply;
+            editing = edited;
+            input.text = text;
+            input.cursorPosition = input.length;
+            sendError = "Couldn't send. Is gomuks running?";
+            sendErrorTimer.restart();
+        });
+        if (!edited)
+            timeline.toNewest();
+        input.text = "";
+        stopComposing();
+    }
+
+    Timer {
+        id: sendErrorTimer
+
+        interval: 8000
+        onTriggered: root.sendError = ""
+    }
+
     // Back to writing a plain message.
     function stopComposing(): void {
         if (editing) {
@@ -142,6 +182,52 @@ Item {
         timeline.positionViewAtIndex(messages.length - 1 - i, ListView.Center);
         marked = id;
         unmark.restart();
+    }
+
+    // A message found by the search, looked for in the open room by loading older pages until
+    // it's there: { id, timestamp, pages }, or null.
+    property var seeking: null
+
+    function seek(evt: var): void {
+        seeking = { id: evt.event_id, timestamp: evt.timestamp, pages: 0 };
+        seekDelay.restart();
+    }
+
+    function seekOn(): void {
+        // The newest page isn't there yet, or an older one is on its way: again once it is.
+        if (!seeking || !room || messages.length === 0 || room.paginating)
+            return;
+        if (messages.some(m => m.evt.event_id === seeking.id)) {
+            const id = seeking.id;
+            seeking = null;
+            timeline.following = false;
+            jumpTo(id);
+            return;
+        }
+        // Loaded past it without finding it (it isn't shown), or too far back.
+        const oldest = Matrix.events[room.timeline[0]];
+        if (room.noMore || seeking.pages >= 30 || oldest?.timestamp < seeking.timestamp) {
+            seeking = null;
+            return;
+        }
+        seeking.pages++;
+        Matrix.paginate(roomId);
+    }
+
+    Connections {
+        target: Matrix
+
+        function onPageFailed(roomId: string): void {
+            if (roomId === root.roomId)
+                root.seeking = null;
+        }
+    }
+
+    Timer {
+        id: seekDelay
+
+        interval: 60
+        onTriggered: root.seekOn()
     }
 
     Timer {
@@ -225,6 +311,9 @@ Item {
 
     onOpenChanged: {
         Matrix.panelOpen = open;
+        // What came into the open room meanwhile.
+        if (open)
+            readDelay.restart();
         if (!open) {
             replying = false;
             holdOpen = false;
@@ -288,6 +377,8 @@ Item {
     // The service mirrors gomuks's timeline for whichever room is open here.
     onRoomIdChanged: {
         stopComposing();
+        seeking = null;
+        sendError = "";
         menu.close();
         timeline.toNewest();
         Matrix.openTimeline(roomId);
@@ -296,8 +387,12 @@ Item {
             search.forceActiveFocus();
     }
 
-    // Keep the open room marked as read while new messages arrive.
-    onMessagesChanged: if (open && roomId) readDelay.restart()
+    // Keep the open room marked as read while new messages arrive, once they've been in view.
+    onMessagesChanged: {
+        readDelay.restart();
+        if (seeking)
+            seekDelay.restart();
+    }
 
     width: dragging ? Config.matrix.width : targetWidth
     height: dragging ? dragHeight : targetHeight
@@ -317,7 +412,7 @@ Item {
         id: readDelay
 
         interval: 500
-        onTriggered: Matrix.markRead(root.roomId)
+        onTriggered: if (root.open && root.roomId && timeline.following) Matrix.markRead(root.roomId)
     }
 
     Background {
@@ -369,6 +464,7 @@ Item {
 
                 Text {
                     Layout.fillWidth: true
+                    textFormat: Text.PlainText
                     text: root.room ? Matrix.roomName(root.room) : "Matrix"
                     elide: Text.ElideRight
                     color: Config.colours.text
@@ -449,6 +545,7 @@ Item {
 
                     onTextChanged: {
                         root.query = text.trim();
+                        Qt.callLater(rooms.positionViewAtBeginning);
                         searchDelay.restart();
                     }
                     Keys.onEscapePressed: text = ""
@@ -457,7 +554,7 @@ Item {
                         anchors.verticalCenter: parent.verticalCenter
                         visible: !search.text
                         text: "Search rooms and messages"
-                        color: Config.colours.muted
+                        color: Config.hint
                         font: search.font
                     }
 
@@ -605,6 +702,7 @@ Item {
 
                                 Text {
                                     Layout.fillWidth: true
+                                    textFormat: Text.PlainText
                                     text: invite.modelData.name
                                     elide: Text.ElideRight
                                     color: Config.colours.text
@@ -615,6 +713,7 @@ Item {
 
                                 Text {
                                     Layout.fillWidth: true
+                                    textFormat: Text.PlainText
                                     text: invite.modelData.direct ? "Wants to chat" : `Invited by ${invite.modelData.inviterName}`
                                     elide: Text.ElideRight
                                     color: Config.colours.subtext
@@ -624,6 +723,8 @@ Item {
                             }
 
                             PillButton {
+                                implicitHeight: 26
+                                padding: 20
                                 text: "Accept"
                                 primary: true
                                 enabled: !invite.modelData.busy
@@ -631,6 +732,8 @@ Item {
                             }
 
                             PillButton {
+                                implicitHeight: 26
+                                padding: 20
                                 text: "Deny"
                                 enabled: !invite.modelData.busy
                                 onClicked: Matrix.answerInvite(invite.modelData.room_id, false)
@@ -657,11 +760,16 @@ Item {
                 clip: true
                 spacing: 2
                 boundsBehavior: Flickable.StopAtBounds
-                model: {
-                    Matrix.version;
-                    if (!root.network)
-                        return root.query ? Matrix.findRooms(root.query) : Matrix.roomList;
-                    return Matrix.findRooms(root.query).filter(r => (Matrix.bridge(r) || "matrix") === root.network).slice(0, 80);
+                // Rows are kept while their room is there, so the view (and a name being typed)
+                // stays when something changes in any room.
+                currentIndex: -1
+                model: ScriptModel {
+                    objectProp: "key"
+                    values: {
+                        Matrix.version;
+                        const found = !root.network ? (root.query ? Matrix.findRooms(root.query) : Matrix.roomList) : Matrix.findRooms(root.query).filter(r => (Matrix.bridge(r) || "matrix") === root.network).slice(0, 80);
+                        return found.map(r => ({ key: r.meta.room_id, meta: r.meta }));
+                    }
                 }
 
                 header: Text {
@@ -671,7 +779,7 @@ Item {
                     leftPadding: 8
                     bottomPadding: 4
                     text: "Rooms"
-                    color: Config.colours.muted
+                    color: Config.hint
                     font.family: Config.font.family
                     font.pointSize: Config.font.small
                 }
@@ -688,7 +796,7 @@ Item {
                         leftPadding: 8
                         bottomPadding: 4
                         text: "Messages"
-                        color: Config.colours.muted
+                        color: Config.hint
                         font.family: Config.font.family
                         font.pointSize: Config.font.small
                     }
@@ -696,8 +804,8 @@ Item {
                     Text {
                         visible: !Matrix.searchResults?.length
                         leftPadding: 8
-                        text: Matrix.searching || !Matrix.searchResults ? "Searching…" : "No messages found"
-                        color: Config.colours.subtext
+                        text: Matrix.searchFailed ? "Couldn't search the messages" : Matrix.searching || !Matrix.searchResults ? "Searching…" : "No messages found"
+                        color: Matrix.searchFailed ? Config.colours.red : Config.colours.subtext
                         font.family: Config.font.family
                         font.pointSize: Config.font.small
                     }
@@ -725,9 +833,11 @@ Item {
                                 hoverEnabled: true
                                 cursorShape: Qt.PointingHandCursor
                                 onClicked: {
-                                    const id = hit.modelData.room_id;
+                                    // Clearing the search takes this row away.
+                                    const evt = hit.modelData;
                                     root.clearSearch();
-                                    root.openRoom(id);
+                                    root.openRoom(evt.room_id);
+                                    root.seek(evt);
                                 }
                             }
 
@@ -758,6 +868,7 @@ Item {
 
                                         Text {
                                             Layout.fillWidth: true
+                                            textFormat: Text.PlainText
                                             text: `${Matrix.senderName(hit.modelData.room_id, hit.modelData.sender)} · ${Matrix.roomName(hit.room)}`
                                             elide: Text.ElideRight
                                             color: Config.colours.text
@@ -768,7 +879,7 @@ Item {
 
                                         Text {
                                             text: root.time(hit.modelData.timestamp)
-                                            color: Config.colours.muted
+                                            color: Config.hint
                                             font.family: Config.font.family
                                             font.pointSize: Config.font.small
                                         }
@@ -853,6 +964,7 @@ Item {
                             Text {
                                 Layout.fillWidth: true
                                 visible: !roomRow.renaming
+                                textFormat: Text.PlainText
                                 text: Matrix.roomName(roomRow.modelData)
                                 elide: Text.ElideRight
                                 color: Config.colours.text
@@ -974,7 +1086,12 @@ Item {
                 // The newest message when the view was last down there.
                 property var lastSeen: null
                 readonly property int unseen: following ? 0 : Math.max(0, root.messages.length - 1 - root.messages.findIndex(m => m.key === lastSeen))
-                onFollowingChanged: if (!following) lastSeen = root.messages[root.messages.length - 1]?.key ?? null
+                onFollowingChanged: {
+                    if (following)
+                        readDelay.restart();
+                    else
+                        lastSeen = root.messages[root.messages.length - 1]?.key ?? null;
+                }
 
                 // From the bottom end.
                 function distance(): real {
@@ -1088,7 +1205,7 @@ Item {
 
                         Text {
                             text: root.fullTime(msg.evt.timestamp)
-                            color: Config.colours.muted
+                            color: Config.hint
                             font.family: Config.font.family
                             font.pointSize: Config.font.small
                         }
@@ -1366,6 +1483,7 @@ Item {
 
                                     Text {
                                         anchors.verticalCenter: parent.verticalCenter
+                                        textFormat: Text.PlainText
                                         text: chip.custom ? `${chip.modelData[1]}` : `${chip.modelData[0]} ${chip.modelData[1]}`
                                         color: chip.mine ? Config.colours.activeText : Config.colours.text
                                         font.family: Config.font.family
@@ -1434,6 +1552,17 @@ Item {
                 }
             }
 
+            Text {
+                Layout.fillWidth: true
+                Layout.leftMargin: Config.controlCentre.padding + 14
+                Layout.rightMargin: Config.controlCentre.padding + 14
+                visible: !!root.room && (root.sendError !== "" || !!root.seeking)
+                text: root.sendError || "Looking for the message…"
+                color: root.sendError ? Config.colours.red : Config.colours.subtext
+                font.family: Config.font.family
+                font.pointSize: Config.font.small
+            }
+
             // Message field
             Rectangle {
                 Layout.fillWidth: true
@@ -1470,20 +1599,14 @@ Item {
 
                     // Enter sends, Shift+Enter adds a line. Escape first gives up replying or
                     // editing, then closes the room.
-                    Keys.onReturnPressed: event => {
-                        if (event.modifiers & Qt.ShiftModifier) {
+                    function enter(event: var): void {
+                        if (event.modifiers & Qt.ShiftModifier)
                             event.accepted = false;
-                            return;
-                        }
-                        // Emptying a message doesn't delete it.
-                        if (root.editing && !text.trim())
-                            return;
-                        Matrix.send(root.roomId, text, root.replyTo, root.editing);
-                        if (!root.editing)
-                            timeline.toNewest();
-                        text = "";
-                        root.stopComposing();
+                        else
+                            root.submit();
                     }
+                    Keys.onReturnPressed: event => enter(event)
+                    Keys.onEnterPressed: event => enter(event)
                     // Up in an empty field edits your last message.
                     Keys.onUpPressed: event => {
                         const last = text || root.editing ? null : [...root.messages].reverse().find(m => Matrix.canEdit(m.evt));
@@ -1502,7 +1625,7 @@ Item {
                     Text {
                         visible: !input.text
                         text: root.replyTo ? "Reply" : "Message"
-                        color: Config.colours.muted
+                        color: Config.hint
                         font: input.font
                     }
                 }
@@ -1649,40 +1772,6 @@ Item {
             hoverEnabled: true
             cursorShape: Qt.PointingHandCursor
             onClicked: messageButton.clicked()
-        }
-    }
-
-    component PillButton: Rectangle {
-        id: button
-
-        property alias text: label.text
-        property bool primary
-        signal clicked
-
-        implicitWidth: label.implicitWidth + 20
-        implicitHeight: 26
-        radius: Config.radius(height / 2)
-        opacity: enabled ? 1 : 0.5
-        color: primary ? (area.containsMouse ? Config.colours.subtext : Config.colours.active) : (area.containsMouse ? Config.colours.buttonHover : Config.colours.button)
-
-        Text {
-            id: label
-
-            anchors.centerIn: parent
-            color: button.primary ? Config.colours.activeText : Config.colours.text
-            font.family: Config.font.family
-            font.pointSize: Config.font.small
-            font.bold: button.primary
-        }
-
-        MouseArea {
-            id: area
-
-            anchors.fill: parent
-            hoverEnabled: true
-            enabled: button.enabled
-            cursorShape: Qt.PointingHandCursor
-            onClicked: button.clicked()
         }
     }
 

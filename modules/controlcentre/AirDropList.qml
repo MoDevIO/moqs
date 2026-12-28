@@ -13,6 +13,8 @@ Rectangle {
 
     // Look for receivers only while the list is shown.
     onActiveChanged: Owly.browse = active
+    // The popover just drops the list when it closes.
+    Component.onDestruction: Owly.browse = false
 
     implicitHeight: layout.implicitHeight + 12
     radius: Config.radius(Config.border.rounding - Config.controlCentre.padding / 2)

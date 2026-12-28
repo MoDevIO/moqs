@@ -139,11 +139,9 @@ Singleton {
         return `${bytes.toFixed(i && bytes < 10 ? 1 : 0)} ${units[i]}`;
     }
 
-    // The notify-send command. Names and texts come from other devices: the body takes markup
-    // and backslash escapes, which they don't get to use.
+    // The notify-send command. Names and texts come from other devices.
     function notification(options: var, title: string, body: string): var {
-        const plain = body.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/\\/g, "\\\\");
-        return ["notify-send", "-a", "LocalSend", "-i", "document-save", ...options, "--", title, plain];
+        return ["notify-send", "-a", "LocalSend", "-i", "document-save", ...options, "--", title, Markup.plain(body)];
     }
 
     Process {

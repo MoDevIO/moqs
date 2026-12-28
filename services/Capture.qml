@@ -54,6 +54,25 @@ Singleton {
         return geometry(m.x, m.y, m.width / (m.scale || 1), m.height / (m.scale || 1));
     }
 
+    // Runs a capture (a function) once the control centre it was picked in is off the screen.
+    function afterPanel(run: var): void {
+        panelGone.run = run;
+        panelGone.restart();
+    }
+
+    Timer {
+        id: panelGone
+
+        property var run: null
+
+        interval: 400
+        onTriggered: {
+            const r = run;
+            run = null;
+            r?.();
+        }
+    }
+
     function screenshot(mode: string): void {
         if (mode === "screen") {
             take(screenGeometry());
@@ -251,7 +270,7 @@ case "$action" in default) xdg-open "$2" ;; folder) xdg-open "$(dirname "$2")" ;
                 Quickshell.execDetached(["notify-send", "-a", "Text", "-i", "edit-copy", "No text found"]);
             } else {
                 Quickshell.execDetached(["wl-copy", "--", text]);
-                Quickshell.execDetached(["notify-send", "-a", "Text", "-i", "edit-copy", `Text copied · ${text.split(/\s+/).length} words`, text.length > 300 ? `${text.slice(0, 300)}…` : text]);
+                Quickshell.execDetached(["notify-send", "-a", "Text", "-i", "edit-copy", `Text copied · ${text.split(/\s+/).length} words`, Markup.plain(text.length > 300 ? `${text.slice(0, 300)}…` : text)]);
             }
         }
     }

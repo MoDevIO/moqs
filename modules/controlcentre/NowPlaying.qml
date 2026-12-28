@@ -124,6 +124,7 @@ Rectangle {
 
                 Text {
                     Layout.fillWidth: true
+                    textFormat: Text.PlainText
                     text: root.title || "Nothing playing"
                     elide: Text.ElideRight
                     color: root.title ? Config.colours.text : Config.colours.subtext
@@ -135,6 +136,7 @@ Rectangle {
                 Text {
                     Layout.fillWidth: true
                     visible: text !== ""
+                    textFormat: Text.PlainText
                     text: root.artist
                     elide: Text.ElideRight
                     color: Config.colours.subtext
@@ -144,8 +146,9 @@ Rectangle {
 
                 // Source; click to switch when there's more than one.
                 Text {
+                    textFormat: Text.PlainText
                     text: root.sources.length > 1 ? `${root.source?.name ?? ""}  \u{F04E1}` : root.source?.name ?? ""
-                    color: switchArea.containsMouse ? Config.colours.text : Config.colours.muted
+                    color: switchArea.containsMouse ? Config.colours.text : Config.hint
                     font.family: Config.font.family
                     font.pointSize: Config.font.small
 
@@ -165,18 +168,18 @@ Rectangle {
             Row {
                 spacing: 2
 
-                Control {
+                PlayerButton {
                     icon: "\u{F04AE}"
                     onClicked: root.previous()
                 }
 
-                Control {
+                PlayerButton {
                     icon: root.playing ? "\u{F03E4}" : "\u{F040A}"
                     primary: true
                     onClicked: root.toggle()
                 }
 
-                Control {
+                PlayerButton {
                     icon: "\u{F04AD}"
                     onClicked: root.next()
                 }
@@ -229,37 +232,6 @@ Rectangle {
                 font.family: Config.font.family
                 font.pointSize: Config.font.small
             }
-        }
-    }
-
-    component Control: Rectangle {
-        id: control
-
-        property string icon
-        property bool primary
-
-        signal clicked
-
-        width: 32
-        height: 32
-        radius: Config.radius(16)
-        color: primary ? Config.colours.active : controlArea.containsMouse ? Config.colours.buttonHover : "transparent"
-
-        Text {
-            anchors.centerIn: parent
-            text: control.icon
-            color: control.primary ? Config.colours.activeText : Config.colours.text
-            font.family: Config.font.family
-            font.pointSize: Config.font.icon
-        }
-
-        MouseArea {
-            id: controlArea
-
-            anchors.fill: parent
-            hoverEnabled: true
-            cursorShape: Qt.PointingHandCursor
-            onClicked: control.clicked()
         }
     }
 }

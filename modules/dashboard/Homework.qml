@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
+import Quickshell
 import qs.config
 import qs.services
 import qs.modules
@@ -8,7 +9,8 @@ import qs.modules
 // due; ticking it off ticks it there, for you alone. New entries are made there too, only for
 // you unless the text starts with "!"; they need a subject, a date and a task, picked out of
 // the typed text (see School.parseEntry). The pencil renames an entry (a new revision there),
-// × deletes one you made. Below, a smaller list of exams ("exam: …" in the same field), each
+// × deletes one you made, once clicked again. Below, a smaller list of exams ("exam: …" in the
+// same field), each
 // with a slider for how far the learning is.
 Card {
     id: root
@@ -73,14 +75,15 @@ Card {
                 font.pointSize: Config.font.small
                 clip: true
 
+                readOnly: School.adding
                 onAccepted: School.addHomework(text, () => text = "")
                 Keys.onEscapePressed: text = ""
 
                 Text {
                     anchors.verticalCenter: parent.verticalCenter
                     visible: !input.text
-                    text: School.adding ? "Adding…" : "Eng S. 42 bis 21.11. · exam: M 3.12. · ! for the class"
-                    color: Config.colours.muted
+                    text: "Eng S. 42 bis 21.11. · exam: M 3.12. · ! for the class"
+                    color: Config.hint
                     font: input.font
                 }
             }
@@ -162,10 +165,19 @@ Card {
                     font.family: Config.font.family
                     font.pointSize: Config.font.small
                 }
+
+                Text {
+                    visible: School.adding
+                    text: "Adding…"
+                    color: Config.colours.subtext
+                    font.family: Config.font.family
+                    font.pointSize: Config.font.small
+                }
             }
 
             Text {
                 Layout.fillWidth: true
+                textFormat: Text.PlainText
                 text: preview.entry.text || "Task?"
                 wrapMode: Text.Wrap
                 maximumLineCount: 2
@@ -182,6 +194,7 @@ Card {
             Layout.leftMargin: 12
             Layout.rightMargin: 12
             visible: School.refusal !== ""
+            textFormat: Text.PlainText
             text: School.refusal
             wrapMode: Text.Wrap
             color: Config.colours.red
@@ -199,7 +212,8 @@ Card {
                 width: parent.width
                 horizontalAlignment: Text.AlignHCenter
                 wrapMode: Text.Wrap
-                text: School.loading ? "Loading…" : "Nothing to do"
+                textFormat: Text.PlainText
+                text: !School.configured ? School.secretError || "Set up school.json (an API token for klas.tilt.mn)" : School.error || (School.loading ? "Loading…" : "Nothing to do")
                 color: Config.colours.subtext
                 font.family: Config.font.family
                 font.pointSize: Config.font.small
@@ -216,7 +230,12 @@ Card {
                 clip: true
                 spacing: 4
                 boundsBehavior: Flickable.StopAtBounds
-                model: School.homework
+                // Rows are kept through a refresh, and with one a text being renamed.
+                currentIndex: -1
+                model: ScriptModel {
+                    objectProp: "id"
+                    values: School.homework
+                }
 
                 delegate: Rectangle {
                     id: entry
@@ -298,6 +317,7 @@ Card {
 
                                 Text {
                                     Layout.fillWidth: true
+                                    textFormat: Text.PlainText
                                     text: entry.modelData.subject
                                     elide: Text.ElideRight
                                     color: entry.modelData.done ? Config.colours.subtext : Config.colours.text
@@ -310,7 +330,7 @@ Card {
                                 Text {
                                     visible: !entry.modelData.shared
                                     text: "\u{F033E}"
-                                    color: Config.colours.muted
+                                    color: Config.hint
                                     font.family: Config.font.family
                                     font.pointSize: Config.font.small - 1
                                 }
@@ -327,6 +347,7 @@ Card {
                             Text {
                                 Layout.fillWidth: true
                                 visible: !entry.editing
+                                textFormat: Text.PlainText
                                 text: entry.modelData.text
                                 wrapMode: Text.Wrap
                                 maximumLineCount: 4
@@ -361,6 +382,7 @@ Card {
                             Layout.alignment: Qt.AlignTop
                             visible: entry.modelData.mine && hover.hovered && !entry.editing
                             icon: "\u{F0156}"
+                            confirm: true
                             onClicked: School.remove(entry.modelData)
                         }
                     }
@@ -411,7 +433,12 @@ Card {
                 clip: true
                 spacing: 4
                 boundsBehavior: Flickable.StopAtBounds
-                model: School.exams
+                // Rows are kept through a refresh, and with one a text being renamed.
+                currentIndex: -1
+                model: ScriptModel {
+                    objectProp: "id"
+                    values: School.exams
+                }
 
                 delegate: Rectangle {
                     id: exam
@@ -451,6 +478,7 @@ Card {
                         spacing: 8
 
                         Text {
+                            textFormat: Text.PlainText
                             text: exam.modelData.subject
                             color: Config.colours.text
                             font.family: Config.font.title
@@ -461,6 +489,7 @@ Card {
                         Text {
                             Layout.fillWidth: true
                             visible: !exam.editing
+                            textFormat: Text.PlainText
                             text: [exam.modelData.text, exam.modelData.note].filter(x => x).join(" · ")
                             elide: Text.ElideRight
                             color: Config.colours.subtext
@@ -510,6 +539,7 @@ Card {
                         IconLink {
                             visible: exam.modelData.mine && examHover.hovered && !exam.editing
                             icon: "\u{F0156}"
+                            confirm: true
                             onClicked: School.remove(exam.modelData)
                         }
                     }
@@ -531,16 +561,21 @@ Card {
         }
     }
 
-    // A small icon that does something when clicked.
+    // A small icon that does something when clicked; with confirm, when clicked again after
+    // asking.
     component IconLink: Text {
         id: link
 
         property string icon
+        property bool confirm
+        property bool asking
 
         signal clicked
 
-        text: icon
-        color: linkArea.containsMouse ? Config.colours.text : Config.colours.subtext
+        onVisibleChanged: asking = false
+
+        text: asking ? "Delete?" : icon
+        color: asking ? Config.colours.red : linkArea.containsMouse ? Config.colours.text : Config.colours.subtext
         font.family: Config.font.family
         font.pointSize: Config.font.small
 
@@ -551,12 +586,38 @@ Card {
             anchors.margins: -6
             hoverEnabled: true
             cursorShape: Qt.PointingHandCursor
-            onClicked: link.clicked()
+            onClicked: {
+                if (link.confirm && !link.asking) {
+                    link.asking = true;
+                    askTimer.restart();
+                    sure.restart();
+                    return;
+                }
+                // A double click isn't an answer.
+                if (sure.running)
+                    return;
+                link.asking = false;
+                link.clicked();
+            }
+        }
+
+        Timer {
+            id: sure
+
+            interval: 400
+        }
+
+        Timer {
+            id: askTimer
+
+            interval: 3000
+            onTriggered: link.asking = false
         }
     }
 
-    // An entry's text to rename: starts as it is, with the focus; Enter or leaving it saves
-    // (done with the new text), Escape keeps it as it was (done with the old).
+    // An entry's text to rename: starts as it is, with the focus; Enter saves (done with the new
+    // text), Escape or leaving it keeps it as it was (done with the old), since the class may
+    // see it.
     component EditField: TextInput {
         id: field
 
@@ -585,7 +646,7 @@ Card {
             selectAll();
         }
         onAccepted: finish(text)
-        onActiveFocusChanged: if (!activeFocus && editing) finish(text)
+        onActiveFocusChanged: if (!activeFocus && editing) finish(original)
         Keys.onEscapePressed: finish(original)
     }
 
