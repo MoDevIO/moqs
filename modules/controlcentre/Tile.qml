@@ -31,6 +31,8 @@ Rectangle {
         }
     }
 
+    Surface {}
+
     MouseArea {
         id: area
 

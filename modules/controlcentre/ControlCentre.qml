@@ -89,6 +89,8 @@ Item {
         if (open) {
             Brightness.refresh();
             PowerProfiles.refresh();
+            // Before the look list opens: a popover that grows while opening is drawn stretched.
+            Themes.refresh();
         }
     }
 
