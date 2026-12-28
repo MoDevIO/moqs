@@ -60,7 +60,7 @@ Item {
     }
 
     readonly property real targetWidth: centreOpen || showPopups ? Config.notifs.width : 0
-    readonly property real targetHeight: centreOpen ? centreHeight : showPopups ? popups.implicitHeight : 0
+    readonly property real targetHeight: centreOpen ? centreHeight : showPopups ? popupView.height : 0
 
     width: dragging ? Config.notifs.width : targetWidth
     height: dragging ? dragHeight : targetHeight
@@ -71,7 +71,7 @@ Item {
     }
 
     Behavior on height {
-        enabled: !root.dragging
+        enabled: !root.dragging && !Notifs.folding
 
         Anim {}
     }
@@ -93,30 +93,45 @@ Item {
         anchors.fill: parent
         clip: true
 
-        Column {
-            id: popups
+        // Scrolls once unfolded ones don't fit.
+        Flickable {
+            id: popupView
 
             anchors.top: parent.top
             anchors.right: parent.right
             width: Config.notifs.width
-            padding: Config.notifs.padding
-            spacing: Config.notifs.spacing
+            height: Math.min(popups.implicitHeight, root.maxHeight)
+            contentHeight: popups.implicitHeight
+            interactive: contentHeight > height
+            boundsBehavior: Flickable.StopAtBounds
             opacity: root.centreOpen || root.dragging ? 0 : 1
             // A faded-out layer still catches clicks, so hide it once the fade is done.
             visible: opacity > 0
+
+            SmoothScroll {
+                flickable: popupView
+            }
 
             Behavior on opacity {
                 Anim {}
             }
 
-            Repeater {
-                model: KeyedModel {
-                    rows: Notifs.grouped(Notifs.popups)
-                }
+            Column {
+                id: popups
 
-                NotifGroup {
-                    width: popups.width - popups.padding * 2
-                    popupOn: root.screen.name
+                width: Config.notifs.width
+                padding: Config.notifs.padding
+                spacing: Config.notifs.spacing
+
+                Repeater {
+                    model: KeyedModel {
+                        rows: Notifs.grouped(Notifs.popups)
+                    }
+
+                    NotifGroup {
+                        width: popups.width - popups.padding * 2
+                        popup: true
+                    }
                 }
             }
         }

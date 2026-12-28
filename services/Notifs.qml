@@ -168,6 +168,8 @@ Singleton {
 
     // Keys of the groups unfolded in the centre.
     property var expanded: []
+    // One is folding out or back.
+    property bool folding
 
     function toggleGroup(key: string): void {
         expanded = expanded.includes(key) ? expanded.filter(k => k !== key) : [...expanded, key];

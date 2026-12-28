@@ -29,6 +29,8 @@ Rectangle {
         const app = notif?.appIcon ?? "";
         return app && Quickshell.hasThemeIcon(app) ? Quickshell.iconPath(app) : "";
     }
+    // The pile this is on top of, if any (a NotifGroup): a click folds it out.
+    property var pile: null
     property date now: new Date()
 
     function ago(): string {
@@ -60,6 +62,10 @@ Rectangle {
         anchors.fill: parent
         cursorShape: Qt.PointingHandCursor
         onClicked: {
+            if (root.pile) {
+                root.pile.toggle();
+                return;
+            }
             root.modelData.seen = true;
             const action = root.notif?.actions.find(a => a.identifier === "default");
             if (action)
