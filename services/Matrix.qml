@@ -199,16 +199,26 @@ Singleton {
         return (events[evt.last_edit_rowid] ?? evt).local_content?.edit_source || text(evt);
     }
 
+    // Tries again to send a message that failed.
+    function resend(evt: var): void {
+        exec("resend_event", { transaction_id: evt.transaction_id }, res => {
+            if (res?.rowid)
+                addEvent(res);
+            version++;
+        });
+    }
+
     function remove(roomId: string, evt: var): void {
         exec("redact_event", { room_id: roomId, event_id: evt.event_id }, null);
     }
 
-    // Copies a message's text, or its picture if it has one and no caption. wl-copy rather
+    // Copies a message's text, or its picture if it has one and no caption; or the part of the
+    // text that's given. wl-copy rather
     // than Quickshell.clipboardText: the clipboard needs a focused window, which the panel
     // often isn't.
-    function copy(evt: var): void {
+    function copy(evt: var, part: string): void {
         const img = image(evt);
-        const words = img ? caption(evt) : text(evt);
+        const words = part || (img ? caption(evt) : text(evt));
         if (words)
             Quickshell.execDetached(["wl-copy", "--", words]);
         else if (img?.full)
@@ -483,7 +493,7 @@ Singleton {
     // Messages just sent show as pending until gomuks's timeline has them. With replyTo (an
     // event) it's a reply to that, with editing it replaces that one's text.
     function send(roomId: string, message: string, replyTo: var, editing: var): void {
-        if (!message.trim())
+        if (!roomId || !message.trim())
             return;
         const params = { room_id: roomId, text: message };
         if (editing) {

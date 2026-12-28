@@ -66,11 +66,12 @@ Item {
         return roomId ? Matrix.rooms[roomId] ?? null : null;
     }
 
-    // Shown messages of the open room, newest last: [{ evt, text, image, own, first }]
+    // Shown messages of the open room, newest last: [{ key, evt, text, image, own, first }].
+    // first starts a run of messages from one person, which shows the name and time.
     readonly property var messages: {
         Matrix.version;
         const out = [];
-        let prev = "";
+        let prev = null;
         // gomuks's timeline, then messages just sent that it doesn't have yet.
         const pending = (room?.pending ?? []).filter(rowid => !(room?.timeline ?? []).includes(rowid));
         for (const rowid of [...(room?.timeline ?? []), ...pending]) {
@@ -81,20 +82,12 @@ Item {
             const text = image ? Matrix.caption(evt) : Matrix.text(evt);
             if (!text && !image)
                 continue;
-            out.push({ evt, text, image, own: evt.sender === Matrix.userId, first: evt.sender !== prev });
-            prev = evt.sender;
+            const first = evt.sender !== prev?.sender || evt.timestamp - prev.timestamp > 10 * 60000;
+            // The row ID stays when a message being sent gets its event ID.
+            out.push({ key: evt.rowid, evt, text, image, own: evt.sender === Matrix.userId, first });
+            prev = evt;
         }
         return out;
-    }
-
-    // The message whose menu (reactions, reply, copy, …) is open.
-    property string pickerFor
-    // In that menu: Delete was clicked once and asks again; Copy was clicked.
-    property bool deleting
-    property bool copied
-    onPickerForChanged: {
-        deleting = false;
-        copied = false;
     }
 
     // The message (event) being replied to or edited in the message field, or null.
@@ -104,17 +97,17 @@ Item {
     property string draft
     // The message that was jumped to from a reply, marked for a moment.
     property string marked
+    // The message whose text was just copied, whose button says so for a moment.
+    property string copiedFrom
 
     function startReply(evt: var): void {
         stopComposing();
-        pickerFor = "";
         replyTo = evt;
         input.forceActiveFocus();
     }
 
     function startEdit(evt: var): void {
         stopComposing();
-        pickerFor = "";
         draft = input.text;
         editing = evt;
         input.text = Matrix.editSource(evt);
@@ -158,15 +151,34 @@ Item {
         onTriggered: root.marked = ""
     }
 
-    // Shows "Copied" before the menu closes.
     Timer {
-        id: copiedDelay
+        id: uncopy
 
-        interval: 900
-        onTriggered: if (root.copied) root.pickerFor = ""
+        interval: 1200
+        onTriggered: root.copiedFrom = ""
     }
 
-    readonly property list<string> quickReactions: ["👍", "❤️", "😂", "😮", "😢", "🎉"]
+    function showCopied(id: string): void {
+        copiedFrom = id;
+        uncopy.restart();
+    }
+
+    // Text as HTML with its links clickable; "" if it has none.
+    function linked(text: string): string {
+        if (!/https?:\/\//.test(text))
+            return "";
+        const esc = t => t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+        // Punctuation after a link isn't part of it, nor is a bracket it didn't open.
+        const out = text.split(/(https?:\/\/[^\s<>"]+)/).map((part, i) => {
+            if (i % 2 === 0)
+                return esc(part);
+            let url = part.replace(/[.,;:!?'*_]+$/, "");
+            while (/[)\]]$/.test(url) && !(url.endsWith(")") ? url.includes("(") : url.includes("[")))
+                url = url.slice(0, -1).replace(/[.,;:!?'*_]+$/, "");
+            return `<a href="${esc(url)}">${esc(url)}</a>${esc(part.slice(url.length))}`;
+        }).join("");
+        return `<span style="white-space: pre-wrap">${out.replace(/\n/g, "<br>")}</span>`;
+    }
 
     readonly property string statusText: {
         if (!Matrix.configured)
@@ -187,14 +199,14 @@ Item {
     // Back to the room list: clears search and closes the open room.
     function goHome(): void {
         clearSearch();
-        pickerFor = "";
+        menu.close();
         roomId = "";
         renaming = "";
     }
 
     function openRoom(id: string): void {
         roomId = id;
-        pickerFor = "";
+        menu.close();
         Matrix.markRead(id);
         Matrix.loadMembers(id);
         input.forceActiveFocus();
@@ -205,12 +217,19 @@ Item {
         return new Date().toDateString() === d.toDateString() ? Qt.formatTime(d, "HH:mm") : Qt.formatDate(d, "d MMM");
     }
 
+    // With the time on other days as well.
+    function fullTime(ts: real): string {
+        const d = new Date(ts);
+        return new Date().toDateString() === d.toDateString() ? Qt.formatTime(d, "HH:mm") : Qt.formatDateTime(d, "d MMM, HH:mm");
+    }
+
     onOpenChanged: {
         Matrix.panelOpen = open;
         if (!open) {
             replying = false;
             holdOpen = false;
             renaming = "";
+            menu.close();
         }
     }
 
@@ -269,7 +288,12 @@ Item {
     // The service mirrors gomuks's timeline for whichever room is open here.
     onRoomIdChanged: {
         stopComposing();
+        menu.close();
+        timeline.toNewest();
         Matrix.openTimeline(roomId);
+        // Not left in the message field, which is out of sight now.
+        if (!roomId)
+            search.forceActiveFocus();
     }
 
     // Keep the open room marked as read while new messages arrive.
@@ -922,13 +946,52 @@ Item {
                 spacing: 2
                 verticalLayoutDirection: ListView.BottomToTop
                 boundsBehavior: Flickable.StopAtBounds
-                model: [...root.messages].reverse()
+                // Rows are kept while their message is there, so what the pointer or a selection
+                // is on stays the same when something in the room changes.
+                model: ScriptModel {
+                    objectProp: "key"
+                    values: [...root.messages].reverse()
+                }
 
                 // Older messages when scrolled to the top, and while what's loaded doesn't fill
                 // the view yet (a page can be mostly reactions and other hidden events).
                 onAtYEndChanged: if (atYEnd && root.roomId) Matrix.paginate(root.roomId)
-                onContentHeightChanged: fillDelay.restart()
-                onCountChanged: fillDelay.restart()
+                onContentHeightChanged: {
+                    fillDelay.restart();
+                    keep();
+                }
+                onCountChanged: {
+                    fillDelay.restart();
+                    keep();
+                }
+                onHeightChanged: keep()
+                onContentYChanged: if (!keeping) following = distance() < 4
+
+                // At the newest message, new ones scroll into view; further up the view stays
+                // where it is and a button leads back down.
+                property bool following: true
+                property bool keeping
+                // The newest message when the view was last down there.
+                property var lastSeen: null
+                readonly property int unseen: following ? 0 : Math.max(0, root.messages.length - 1 - root.messages.findIndex(m => m.key === lastSeen))
+                onFollowingChanged: if (!following) lastSeen = root.messages[root.messages.length - 1]?.key ?? null
+
+                // From the bottom end.
+                function distance(): real {
+                    return originY + contentHeight - height - contentY;
+                }
+
+                function keep(): void {
+                    if (following)
+                        Qt.callLater(toNewest);
+                }
+
+                function toNewest(): void {
+                    keeping = true;
+                    positionViewAtBeginning();
+                    keeping = false;
+                    following = true;
+                }
 
                 Timer {
                     id: fillDelay
@@ -937,24 +1000,38 @@ Item {
                     onTriggered: if (root.roomId && timeline.visible && timeline.contentHeight < timeline.height) Matrix.paginate(root.roomId)
                 }
 
-                // The menu makes its message taller, which moves the others: keep all of that
-                // message in view, and the newest one at the bottom if it was there before.
-                property bool atNewest
+                // Back down to the newest message.
+                Rectangle {
+                    parent: timeline
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    anchors.bottom: parent.bottom
+                    anchors.bottomMargin: 6
+                    z: 2
+                    visible: !timeline.following && !menu.open && timeline.originY + timeline.contentHeight - timeline.height - timeline.contentY > 60
+                    width: downText.implicitWidth + 28
+                    height: 30
+                    radius: Config.radius(15)
+                    color: downArea.containsMouse ? Config.colours.buttonHover : Config.colours.button
 
-                function menuToggled(index: int, open: bool): void {
-                    if (open)
-                        positionViewAtIndex(index, ListView.Contain);
-                    else if (atNewest && !root.pickerFor)
-                        positionViewAtBeginning();
-                }
+                    Surface {}
 
-                Connections {
-                    target: root
+                    Text {
+                        id: downText
 
-                    function onPickerForChanged(): void {
-                        const newest = timeline.itemAtIndex(0);
-                        if (root.pickerFor)
-                            timeline.atNewest = !!newest && newest.y + newest.height - timeline.contentY < timeline.height + 4;
+                        anchors.centerIn: parent
+                        text: timeline.unseen > 0 ? `\u{F0045}  ${timeline.unseen} new` : "\u{F0045}"
+                        color: Config.colours.text
+                        font.family: Config.font.family
+                        font.pointSize: Config.font.small
+                    }
+
+                    MouseArea {
+                        id: downArea
+
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: timeline.toNewest()
                     }
                 }
 
@@ -969,18 +1046,19 @@ Item {
                     readonly property int indent: own ? 0 : 32
                     readonly property bool actionable: Matrix.actionable(evt)
                     readonly property string replyId: Matrix.replyId(evt)
-                    readonly property bool menuOpen: actionable && root.pickerFor === evt.event_id
+                    readonly property bool menuOpen: actionable && menu.eventId === evt.event_id
                     readonly property var reactions: Object.entries(evt.reactions ?? {}).filter(([, n]) => n > 0)
 
-                    // Its new height is known a moment after the menu opens or closes.
-                    property bool menuMoved
-                    onMenuOpenChanged: menuMoved = true
-                    onHeightChanged: {
-                        if (!menuMoved)
+                    // Opens the menu at (x, y) of item: at the pointer, or below a button of
+                    // the given height.
+                    function openMenu(item: Item, x: real, y: real, button: real, left: bool, emoji: bool): void {
+                        if (!actionable)
                             return;
-                        menuMoved = false;
-                        Qt.callLater(timeline.menuToggled, index, menuOpen);
+                        const p = item.mapToItem(menu, x, y);
+                        menu.openAt(evt.event_id, p.x, p.y, button, left, emoji, body.selectedText.replace(/\u2029/g, "\n"));
                     }
+
+                    onMenuOpenChanged: if (!menuOpen) body.deselect()
 
                     width: timeline.width
                     topPadding: modelData.first ? 8 : 0
@@ -988,26 +1066,53 @@ Item {
 
                     HoverHandler {
                         id: hover
+
+                        // The buttons come up where the pointer enters, and stay there.
+                        onHoveredChanged: if (hovered) tools.pointerY = point.position.y - line.y
                     }
 
-                    Text {
-                        visible: msg.modelData.first && !msg.own
-                        leftPadding: msg.indent + 10
-                        text: Matrix.senderName(root.roomId, msg.evt.sender)
-                        color: Config.colours.subtext
-                        font.family: Config.font.title
-                        font.pointSize: Config.font.small
-                        font.bold: true
+                    Row {
+                        x: msg.own ? parent.width - width - 10 : msg.indent + 10
+                        visible: msg.modelData.first
+                        spacing: 8
+
+                        Text {
+                            visible: !msg.own
+                            text: Matrix.senderName(root.roomId, msg.evt.sender)
+                            textFormat: Text.PlainText
+                            color: Config.colours.subtext
+                            font.family: Config.font.title
+                            font.pointSize: Config.font.small
+                            font.bold: true
+                        }
+
+                        Text {
+                            text: root.fullTime(msg.evt.timestamp)
+                            color: Config.colours.muted
+                            font.family: Config.font.family
+                            font.pointSize: Config.font.small
+                        }
                     }
 
                     Item {
+                        id: line
+
                         width: parent.width
                         height: bubble.height
+
+                        // Right click opens the menu at the pointer, beside the bubble too.
+                        MouseArea {
+                            anchors.fill: parent
+                            acceptedButtons: Qt.RightButton
+                            enabled: msg.actionable
+                            onClicked: mouse => msg.openMenu(this, mouse.x, mouse.y, 0, false, false)
+                        }
 
                         Rectangle {
                             id: bubble
 
-                            readonly property real maxWidth: timeline.width * 0.75 - msg.indent
+                            // Of what's inside; the buttons always fit beside it.
+                            readonly property real maxWidth: timeline.width - msg.indent - 24 - tools.width - 12
 
                             x: msg.own ? parent.width - width : msg.indent
                             // Dimmed until gomuks confirms it was sent.
@@ -1020,14 +1125,6 @@ Item {
                             border.color: Config.colours.subtext
 
                             Surface {}
-
-                            // Right click opens the menu too.
-                            MouseArea {
-                                anchors.fill: parent
-                                acceptedButtons: Qt.RightButton
-                                enabled: msg.actionable
-                                onClicked: root.pickerFor = msg.menuOpen ? "" : msg.evt.event_id
-                            }
 
                             Column {
                                 id: content
@@ -1093,18 +1190,46 @@ Item {
                                     }
                                 }
 
-                                Text {
+                                // Can be selected with the mouse, in part too, and has its links
+                                // clickable.
+                                TextEdit {
                                     id: body
 
-                                    visible: text !== ""
+                                    readonly property string html: root.linked(msg.modelData.text)
+
+                                    visible: msg.modelData.text !== ""
                                     width: Math.min(implicitWidth, bubble.maxWidth)
-                                    text: msg.modelData.text
-                                    wrapMode: Text.Wrap
-                                    textFormat: Text.PlainText
+                                    textFormat: html ? TextEdit.RichText : TextEdit.PlainText
+                                    text: html ? `<style>a { color: ${color}; }</style>${html}` : msg.modelData.text
+                                    readOnly: true
+                                    selectByMouse: true
+                                    // The menu takes the focus, but not the selection.
+                                    persistentSelection: msg.menuOpen
+                                    wrapMode: TextEdit.Wrap
                                     color: msg.own ? Config.colours.activeText : Config.colours.text
+                                    selectionColor: Config.colours.blue
+                                    selectedTextColor: "#000000"
                                     font.family: Config.font.family
                                     font.pointSize: Config.font.small
                                     font.italic: msg.evt.type === "m.room.encrypted" && !msg.evt.decrypted_type
+                                    onLinkActivated: link => Qt.openUrlExternally(link)
+
+                                    // Typing goes to the message field.
+                                    Keys.onPressed: event => {
+                                        if (event.key === Qt.Key_Escape) {
+                                            deselect();
+                                            input.forceActiveFocus();
+                                            event.accepted = true;
+                                        } else if (event.text >= " " && !(event.modifiers & (Qt.ControlModifier | Qt.AltModifier | Qt.MetaModifier))) {
+                                            input.forceActiveFocus();
+                                            input.insert(input.cursorPosition, event.text);
+                                            event.accepted = true;
+                                        }
+                                    }
+
+                                    HoverHandler {
+                                        cursorShape: body.hoveredLink ? Qt.PointingHandCursor : Qt.IBeamCursor
+                                    }
                                 }
                             }
                         }
@@ -1121,36 +1246,55 @@ Item {
                             source: visible ? Matrix.senderAvatar(root.roomId, msg.evt.sender) : ""
                         }
 
-                        // Reply and menu buttons and the time on the free side of the bubble while
-                        // hovered.
-                        Row {
-                            anchors.verticalCenter: bubble.verticalCenter
-                            anchors.right: msg.own ? bubble.left : undefined
-                            anchors.left: msg.own ? undefined : bubble.right
-                            anchors.margins: 8
-                            layoutDirection: msg.own ? Qt.RightToLeft : Qt.LeftToRight
-                            spacing: 2
-                            visible: hover.hovered || msg.menuOpen
+                        // What's done most, on the free side of the bubble while pointed at.
+                        Rectangle {
+                            id: tools
 
-                            MessageButton {
-                                visible: msg.actionable
-                                icon: "\u{F045A}"
-                                onClicked: root.startReply(msg.evt)
-                            }
+                            // Where the pointer came in, on the bubble.
+                            property real pointerY
 
-                            MessageButton {
-                                visible: msg.actionable
-                                icon: "\u{F01D8}"
-                                active: msg.menuOpen
-                                onClicked: root.pickerFor = msg.menuOpen ? "" : msg.evt.event_id
-                            }
+                            x: msg.own ? bubble.x - width - 6 : bubble.x + bubble.width + 6
+                            y: Math.round(bubble.height <= height + 12 ? (bubble.height - height) / 2 : Math.max(0, Math.min(bubble.height - height, pointerY - height / 2)))
+                            width: buttons.width + 4
+                            height: 30
+                            radius: Config.radius(15)
+                            color: Config.colours.card
+                            visible: msg.actionable && (menu.open ? msg.menuOpen : hover.hovered && !timeline.moving)
 
-                            Text {
-                                anchors.verticalCenter: parent.verticalCenter
-                                text: root.time(msg.evt.timestamp)
-                                color: Config.colours.muted
-                                font.family: Config.font.family
-                                font.pointSize: Config.font.small
+                            Surface {}
+
+                            Row {
+                                id: buttons
+
+                                anchors.centerIn: parent
+
+                                MessageButton {
+                                    icon: "\u{F01F5}"
+                                    active: msg.menuOpen && menu.picking
+                                    onClicked: msg.openMenu(this, msg.own ? width : 0, 0, height, msg.own, true)
+                                }
+
+                                MessageButton {
+                                    icon: "\u{F045A}"
+                                    onClicked: root.startReply(msg.evt)
+                                }
+
+                                MessageButton {
+                                    readonly property bool done: root.copiedFrom !== "" && root.copiedFrom === msg.evt.event_id
+
+                                    icon: done ? "\u{F012C}" : "\u{F018F}"
+                                    active: done
+                                    onClicked: {
+                                        Matrix.copy(msg.evt, body.selectedText.replace(/\u2029/g, "\n"));
+                                        root.showCopied(msg.evt.event_id);
+                                    }
+                                }
+
+                                MessageButton {
+                                    icon: "\u{F01D8}"
+                                    active: msg.menuOpen && !menu.picking
+                                    onClicked: msg.openMenu(this, width, 0, height, true, false)
+                                }
                             }
                         }
                     }
@@ -1160,92 +1304,19 @@ Item {
                         visible: Matrix.failed(msg.evt)
                         rightPadding: 6
                         leftPadding: 6
-                        text: "Failed to send"
+                        text: "Failed to send · Try again"
                         color: Config.colours.red
                         font.family: Config.font.family
                         font.pointSize: Config.font.small
-                    }
+                        font.underline: retryArea.containsMouse
 
-                    // The menu: quick reactions, then what else can be done with the message.
-                    Row {
-                        x: msg.own ? parent.width - width : msg.indent
-                        visible: msg.menuOpen
-                        spacing: 2
+                        MouseArea {
+                            id: retryArea
 
-                        Repeater {
-                            model: root.quickReactions
-
-                            Rectangle {
-                                required property string modelData
-
-                                width: 32
-                                height: 32
-                                radius: Config.radius(16)
-                                color: pickArea.containsMouse ? Config.colours.buttonHover : Config.colours.card
-
-                                Surface {}
-
-                                Text {
-                                    anchors.centerIn: parent
-                                    text: parent.modelData
-                                    font.pointSize: Config.font.size
-                                }
-
-                                MouseArea {
-                                    id: pickArea
-
-                                    anchors.fill: parent
-                                    hoverEnabled: true
-                                    cursorShape: Qt.PointingHandCursor
-                                    onClicked: {
-                                        Matrix.react(root.roomId, msg.evt, parent.modelData);
-                                        root.pickerFor = "";
-                                    }
-                                }
-                            }
-                        }
-                    }
-
-                    Row {
-                        x: msg.own ? parent.width - width : msg.indent
-                        visible: msg.menuOpen
-                        spacing: 4
-
-                        PillButton {
-                            text: "Reply"
-                            onClicked: root.startReply(msg.evt)
-                        }
-
-                        PillButton {
-                            // Not what stands in for a message that can't be read.
-                            visible: msg.evt.type !== "m.room.encrypted" || !!msg.evt.decrypted_type
-                            text: root.copied ? "Copied" : "Copy"
-                            onClicked: {
-                                Matrix.copy(msg.evt);
-                                root.copied = true;
-                                copiedDelay.restart();
-                            }
-                        }
-
-                        PillButton {
-                            visible: Matrix.canEdit(msg.evt)
-                            text: "Edit"
-                            onClicked: root.startEdit(msg.evt)
-                        }
-
-                        // For everyone, so it takes a second click.
-                        PillButton {
-                            visible: Matrix.canDelete(msg.evt)
-                            text: root.deleting ? "Really delete?" : "Delete"
-                            primary: root.deleting
-                            onClicked: {
-                                if (!root.deleting) {
-                                    root.deleting = true;
-                                    return;
-                                }
-                                Matrix.remove(root.roomId, msg.evt);
-                                root.pickerFor = "";
-                            }
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: Matrix.resend(msg.evt)
                         }
                     }
 
@@ -1408,8 +1479,18 @@ Item {
                         if (root.editing && !text.trim())
                             return;
                         Matrix.send(root.roomId, text, root.replyTo, root.editing);
+                        if (!root.editing)
+                            timeline.toNewest();
                         text = "";
                         root.stopComposing();
+                    }
+                    // Up in an empty field edits your last message.
+                    Keys.onUpPressed: event => {
+                        const last = text || root.editing ? null : [...root.messages].reverse().find(m => Matrix.canEdit(m.evt));
+                        if (last)
+                            root.startEdit(last.evt);
+                        else
+                            event.accepted = false;
                     }
                     Keys.onEscapePressed: {
                         if (root.replyTo || root.editing)
@@ -1426,6 +1507,20 @@ Item {
                     }
                 }
             }
+        }
+
+        MessageMenu {
+            id: menu
+
+            anchors.right: parent.right
+            anchors.bottom: parent.bottom
+            width: Config.matrix.width
+            height: Config.matrix.height
+            roomId: root.roomId
+            onReply: evt => root.startReply(evt)
+            onEdit: evt => root.startEdit(evt)
+            onCopied: id => root.showCopied(id)
+            onClosed: input.forceActiveFocus()
         }
     }
 
@@ -1531,9 +1626,9 @@ Item {
         property bool active
         signal clicked
 
-        implicitWidth: 22
-        implicitHeight: 22
-        radius: Config.radius(11)
+        implicitWidth: 28
+        implicitHeight: 28
+        radius: Config.radius(14)
         color: messageArea.containsMouse || active ? Config.colours.buttonHover : "transparent"
 
         Surface {}
@@ -1542,7 +1637,7 @@ Item {
             id: messageIcon
 
             anchors.centerIn: parent
-            color: Config.colours.subtext
+            color: messageArea.containsMouse || messageButton.active ? Config.colours.text : Config.colours.subtext
             font.family: Config.font.family
             font.pointSize: Config.font.size
         }

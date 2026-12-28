@@ -19,6 +19,29 @@ Singleton {
 
     // [[emoji, description, aliases, tags]], from gemoji.
     property var emoji: []
+
+    // Those matching a query, best first; all in their usual order without one.
+    function findEmoji(query: string, limit: int): var {
+        const q = query.trim().toLowerCase();
+        if (!q)
+            return emoji.slice(0, limit);
+        const words = q.split(/\s+/);
+        const out = [];
+        for (const e of emoji) {
+            const aliases = e[2].split(" ");
+            const name = e[1].toLowerCase();
+            let sc = 0;
+            if (aliases.includes(q.replace(/:/g, "")))
+                sc = 100;
+            else if (words.every(w => aliases.some(a => a.startsWith(w)) || name.split(/[\s-]+/).some(n => n.startsWith(w))))
+                sc = 50;
+            else if (words.every(w => name.includes(w) || e[3].includes(w)))
+                sc = 20;
+            if (sc)
+                out.push({ e, sc });
+        }
+        return out.sort((a, b) => b.sc - a.sc).slice(0, limit).map(o => o.e);
+    }
     // Newest first: [{ url, path, name, dir, mime, time }]
     property var recentFiles: []
 
