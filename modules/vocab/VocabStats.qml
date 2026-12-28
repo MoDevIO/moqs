@@ -79,7 +79,7 @@ ColumnLayout {
                         anchors.horizontalCenter: parent.horizontalCenter
                         width: Math.min(parent.width, 28)
                         height: Math.max(2, parent.height * dayColumn.modelData / root.most)
-                        radius: Config.radius(4)
+                        radius: Config.corner.bar
                         color: dayColumn.index === 0 ? Config.colours.active : Config.colours.subtext
                         opacity: dayColumn.modelData ? 1 : 0.3
                     }
@@ -118,7 +118,7 @@ ColumnLayout {
 
                 Layout.fillWidth: true
                 Layout.preferredHeight: 30
-                radius: Config.radius(6)
+                radius: Config.corner.inner
                 color: Config.colours.button
                 clip: true
 
@@ -173,7 +173,7 @@ ColumnLayout {
                 elide: Text.ElideRight
                 color: Config.colours.text
                 font.family: Config.font.family
-                font.pointSize: Config.font.small
+                font.pointSize: Config.body
             }
 
             Text {

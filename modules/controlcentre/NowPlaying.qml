@@ -86,7 +86,7 @@ Rectangle {
 
     visible: source !== null
     implicitHeight: layout.implicitHeight + Config.controlCentre.padding * 2
-    radius: Config.radius(Config.border.rounding - Config.controlCentre.padding / 2)
+    radius: Config.corner.card
     color: Config.colours.card
 
     Surface {
@@ -207,13 +207,13 @@ Rectangle {
                     anchors.verticalCenter: parent.verticalCenter
                     width: parent.width
                     height: 4
-                    radius: Config.radius(2)
+                    radius: Config.corner.bar
                     color: Config.colours.button
 
                     Rectangle {
                         width: parent.width * Math.min(1, root.position / root.length)
                         height: parent.height
-                        radius: Config.radius(2)
+                        radius: Config.corner.bar
                         color: Config.colours.active
                     }
                 }

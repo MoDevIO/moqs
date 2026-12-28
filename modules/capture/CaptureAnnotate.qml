@@ -247,7 +247,7 @@ Variants {
             width: canvas.width + 4
             height: canvas.height + 4
             color: "transparent"
-            radius: Config.radius(2)
+            radius: Config.corner.bar
             border.width: 2
             border.color: Config.colours.active
         }
@@ -331,7 +331,7 @@ Variants {
                     anchors.margins: -4
                     z: -1
                     color: "transparent"
-                    radius: Config.radius(4)
+                    radius: Config.corner.bar
                     border.width: 1
                     border.color: Qt.alpha(win.colour, 0.6)
                 }
@@ -349,7 +349,7 @@ Variants {
 
             width: 32
             height: 32
-            radius: Config.radius(10)
+            radius: Config.corner.inner
             opacity: enabled ? 1 : 0.35
             color: picked ? Config.colours.active : buttonArea.containsMouse ? Config.colours.buttonHover : "transparent"
 
@@ -392,7 +392,7 @@ Variants {
             y: below + room < win.height - 8 ? below : above - hint.height - 6 > Config.bar.height ? above : Math.min(win.height, canvas.y + canvas.height) - height - 16
             width: row.width + 16
             height: 48
-            radius: Config.radius(16)
+            radius: Config.corner.card
             color: Config.colours.card
 
             Surface {

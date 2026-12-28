@@ -29,7 +29,7 @@ Rectangle {
                 text: root.title
                 color: Config.colours.text
                 font.family: Config.font.title
-                font.pointSize: Config.font.size
+                font.pointSize: Config.heading
                 font.bold: true
             }
 

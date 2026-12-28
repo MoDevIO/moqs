@@ -440,7 +440,8 @@ Item {
     function detail(item: var): string {
         switch (item.kind) {
         case "app":
-            return item.app.genericName || item.app.comment;
+            // Not one that only says the name again ("Clocks").
+            return [item.app.genericName, item.app.comment].find(d => d && d.toLowerCase() !== item.app.name.toLowerCase()) ?? "";
         case "room": {
             const b = Matrix.bridge(item.room);
             return b ? `Matrix · ${({ discord: "Discord", signal: "Signal", telegram: "Telegram", whatsapp: "WhatsApp" })[b]}` : "Matrix";
@@ -647,7 +648,7 @@ Item {
                     Text {
                         anchors.verticalCenter: parent.verticalCenter
                         visible: !search.text
-                        text: Assistant.pending ? "Enter: yes · Esc: no" : root.assisting ? "Ask a follow-up · Enter" : Assistant.configured ? "Search apps, rooms and files · Tab asks AI" : "Search apps, rooms and files"
+                        text: Assistant.pending ? "Enter: yes · Esc: no" : root.assisting ? "Ask a follow-up · Enter" : "Search apps, rooms and files · ? for tips"
                         color: Config.hint
                         font: search.font
                     }
@@ -700,7 +701,7 @@ Item {
                 Rectangle {
                     Layout.fillWidth: true
                     Layout.preferredHeight: width * 9 / 16
-                    radius: Config.radius(14)
+                    radius: Config.corner.card
                     color: Config.colours.button
 
                     Surface {}
@@ -728,7 +729,7 @@ Item {
                         text: HomeAssistant.state(root.camera)?.state === "unavailable" ? "The camera is unavailable" : "Loading…"
                         color: Config.colours.subtext
                         font.family: Config.font.family
-                        font.pointSize: Config.font.small
+                        font.pointSize: Config.body
                     }
                 }
 
@@ -892,24 +893,56 @@ Item {
                 text: root.mode === "file" ? "No recent files match" : "Nothing matches"
                 color: Config.colours.subtext
                 font.family: Config.font.family
-                font.pointSize: Config.font.small
+                font.pointSize: Config.body
             }
 
-            // What the first characters do, while nothing is typed: wrapping onto a second
-            // line rather than running off the edges.
-            Text {
+            // What the first characters do, for "?" alone.
+            GridLayout {
                 Layout.fillWidth: true
-                Layout.leftMargin: 10
-                Layout.rightMargin: 10
-                visible: root.query === "" && !root.assisting
-                horizontalAlignment: Text.AlignHCenter
-                wrapMode: Text.Wrap
-                textFormat: Text.StyledText
-                lineHeight: 1.3
-                text: [["Tab", "ask AI"], ["=", "calc, timer"], ["!", "run"], [">", "home"], ["?", "web"], [":", "emoji"], [";", "words"], ["/", "files"], ["#", "nixpkgs"], ["@", "reply"], [",", "windows"]].map(([p, what]) => `<font color="${Config.colours.subtext}">${p}</font>&nbsp;${what}`).join("&nbsp;&nbsp;&nbsp; ")
-                color: Config.hint
-                font.family: Config.font.family
-                font.pointSize: Config.font.small
+                Layout.leftMargin: 14
+                Layout.rightMargin: 14
+                visible: root.mode === "web" && root.rest === "" && !root.assisting && !root.camera
+                columns: 2
+                uniformCellWidths: true
+                columnSpacing: 12
+                rowSpacing: 6
+
+                Repeater {
+                    model: [["=", "Calculate, timers"], ["!", "Run a command"], [">", "Control Home Assistant"], ["?", "Search the web"], [":", "Find an emoji"], [";", "Practise vocabulary"], ["/", "Recent files"], ["#", "Start from nixpkgs"], ["@", "Send a Matrix message"], [",", "Open windows"], ["↑", "What you ran before"], ...(Assistant.configured ? [["Tab", "Ask AI what you typed"]] : [])]
+
+                    RowLayout {
+                        id: tip
+
+                        required property var modelData
+
+                        Layout.fillWidth: true
+                        spacing: 10
+
+                        Rectangle {
+                            implicitWidth: 34
+                            implicitHeight: 24
+                            radius: Config.corner.inner
+                            color: Config.colours.button
+
+                            Text {
+                                anchors.centerIn: parent
+                                text: tip.modelData[0]
+                                color: Config.colours.text
+                                font.family: Config.font.family
+                                font.pointSize: Config.font.small
+                            }
+                        }
+
+                        Text {
+                            Layout.fillWidth: true
+                            text: tip.modelData[1]
+                            elide: Text.ElideRight
+                            color: Config.colours.subtext
+                            font.family: Config.font.family
+                            font.pointSize: Config.body
+                        }
+                    }
+                }
             }
 
             Item {
@@ -932,7 +965,7 @@ Item {
     }
 
     component Anim: NumberAnimation {
-        duration: 250
+        duration: Config.motion.panel
         easing.type: Easing.OutCubic
     }
 }

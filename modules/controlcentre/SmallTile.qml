@@ -3,7 +3,8 @@ import qs.config
 import qs.modules
 
 // A quick switch or tool: an icon over one or two words, white when on. With a list behind it
-// (expandable), a chevron in the corner or a right-click opens that.
+// (expandable), a dot in the corner says so; it's a chevron while the tile is pointed at, and
+// that or a right-click opens the list.
 Rectangle {
     id: root
 
@@ -19,13 +20,13 @@ Rectangle {
     signal expandClicked
 
     implicitHeight: 60
-    radius: Config.radius(Config.border.rounding - Config.controlCentre.padding / 2)
+    radius: Config.corner.card
     color: checked ? Config.colours.active : area.containsMouse && available ? Config.colours.buttonHover : Config.colours.card
     opacity: available ? 1 : 0.5
 
     Behavior on color {
         ColorAnimation {
-            duration: 150
+            duration: Config.motion.quick
         }
     }
 
@@ -72,13 +73,31 @@ Rectangle {
         }
     }
 
+    HoverHandler {
+        id: hover
+    }
+
+    Rectangle {
+        anchors.top: parent.top
+        anchors.right: parent.right
+        anchors.margins: 10
+        width: 4
+        height: 4
+        radius: Config.radius(height / 2)
+        visible: root.expandable && !expand.visible
+        color: root.checked ? Config.colours.activeText : Config.colours.subtext
+        opacity: 0.7
+    }
+
     ExpandButton {
+        id: expand
+
         anchors.top: parent.top
         anchors.right: parent.right
         anchors.margins: 3
         width: 24
         height: 24
-        visible: root.expandable
+        visible: root.expandable && (hover.hovered || root.expanded)
         expanded: root.expanded
         inverted: root.checked
         enabled: root.available

@@ -145,7 +145,7 @@ Item {
 
                 Behavior on color {
                     ColorAnimation {
-                        duration: 200
+                        duration: Config.motion.normal
                     }
                 }
             }
@@ -181,7 +181,7 @@ Item {
 
                 Behavior on color {
                     ColorAnimation {
-                        duration: 200
+                        duration: Config.motion.normal
                     }
                 }
             }
@@ -195,7 +195,7 @@ Item {
     }
 
     component Anim: NumberAnimation {
-        duration: 220
+        duration: Config.motion.normal
         easing.type: Easing.OutCubic
     }
 }

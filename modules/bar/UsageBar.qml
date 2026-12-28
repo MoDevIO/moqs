@@ -43,7 +43,7 @@ ClippingRectangle {
 
         Behavior on width {
             NumberAnimation {
-                duration: 400
+                duration: Config.motion.slow
                 easing.type: Easing.OutCubic
             }
         }

@@ -42,7 +42,7 @@ Rectangle {
     }
 
     implicitHeight: layout.implicitHeight + Config.notifs.padding * 2
-    radius: Config.radius(Config.border.rounding - Config.notifs.padding / 2)
+    radius: Config.corner.card
     color: Config.colours.card
 
     Surface {
@@ -145,7 +145,7 @@ Rectangle {
                 color: Config.colours.subtext
                 linkColor: Config.colours.text
                 font.family: Config.font.family
-                font.pointSize: Config.font.small
+                font.pointSize: Config.body
                 onLinkActivated: link => Qt.openUrlExternally(link)
             }
 
@@ -177,7 +177,7 @@ Rectangle {
 
                         Behavior on color {
                             ColorAnimation {
-                                duration: 100
+                                duration: Config.motion.quick
                             }
                         }
 
@@ -194,7 +194,7 @@ Rectangle {
                             elide: Text.ElideRight
                             color: Config.colours.text
                             font.family: Config.font.family
-                            font.pointSize: Config.font.small
+                            font.pointSize: Config.body
                         }
 
                         MouseArea {

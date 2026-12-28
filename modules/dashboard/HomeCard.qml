@@ -9,19 +9,21 @@ import qs.modules
 Card {
     id: root
 
+    // The height that fits everything in it: its title and margins, then the content.
+    readonly property real wanted: flick.parent.y + Config.dashboard.padding * 2 + (flick.visible && HomeAssistant.sections.length ? flick.contentHeight : empty.implicitHeight + 24)
+
     title: "Home"
     note: HomeAssistant.configured ? HomeAssistant.error : ""
 
-    Text {
+    EmptyState {
+        id: empty
+
         anchors.centerIn: parent
         visible: !HomeAssistant.configured || HomeAssistant.sections.length === 0
-        width: parent.width
-        horizontalAlignment: Text.AlignHCenter
-        wrapMode: Text.Wrap
-        text: HomeAssistant.configured ? "No sections in hass.json" : HomeAssistant.secretError || "Set up hass.json"
-        color: Config.colours.subtext
-        font.family: Config.font.family
-        font.pointSize: Config.font.small
+        width: parent.width - 16
+        icon: "\u{F07D0}"
+        title: "Your home goes here"
+        detail: HomeAssistant.configured ? "Add sections to hass.json" : HomeAssistant.secretError || "Put your Home Assistant address and token in hass.json"
     }
 
     Flickable {
@@ -178,16 +180,12 @@ Card {
     Component {
         id: sensorBlock
 
-        Rectangle {
+        Item {
             id: block
 
             readonly property var entries: parent ? parent.items ?? [] : []
 
-            implicitHeight: blockRow.implicitHeight + 24
-            radius: Config.radius(14)
-            color: Config.colours.button
-
-            Surface {}
+            implicitHeight: blockRow.implicitHeight + 16
 
             // Equal columns, whatever their values' lengths.
             Row {

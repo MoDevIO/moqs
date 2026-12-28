@@ -18,7 +18,9 @@ Item {
     property bool holdOpen
 
     readonly property bool dragging: dragHeight >= 0
-    readonly property real fullHeight: Config.dashboard.height
+    // As high as the fullest card needs.
+    readonly property real needed: Math.round(Math.max(Config.dashboard.minHeight, Math.min(Config.dashboard.height, Math.max(timetable.wanted, homework.wanted, weather.wanted, home.wanted) + Config.dashboard.padding * 2 + 10)))
+    property real fullHeight: Config.dashboard.minHeight
     readonly property real targetWidth: open || dragging || peek ? Config.dashboard.width : 0
     readonly property real targetHeight: open ? fullHeight : 0
 
@@ -39,6 +41,9 @@ Item {
         property: "active"
         value: root.open
     }
+
+    // Once the cards have settled: their lists only know their height after laying out in this one.
+    onNeededChanged: Qt.callLater(() => root.fullHeight = root.needed)
 
     onOpenChanged: {
         if (!open) {
@@ -89,7 +94,7 @@ Item {
                 anchors.topMargin: 6
                 width: 40
                 height: 4
-                radius: Config.radius(2)
+                radius: Config.corner.bar
                 color: Config.colours.muted
             }
 
@@ -104,35 +109,44 @@ Item {
                     Anim {}
                 }
 
+                // Cards with nothing set up take less room.
                 Timetable {
+                    id: timetable
+
                     Layout.fillWidth: true
+                    Layout.preferredWidth: School.configured ? 100 : 60
                     Layout.fillHeight: true
-                    Layout.preferredWidth: 1
                 }
 
                 Homework {
+                    id: homework
+
                     Layout.fillWidth: true
+                    Layout.preferredWidth: School.configured ? 120 : 60
                     Layout.fillHeight: true
-                    Layout.preferredWidth: 1
                 }
 
                 WeatherCard {
+                    id: weather
+
                     Layout.fillWidth: true
+                    Layout.preferredWidth: Weather.configured ? 100 : 60
                     Layout.fillHeight: true
-                    Layout.preferredWidth: 1
                 }
 
                 HomeCard {
+                    id: home
+
                     Layout.fillWidth: true
+                    Layout.preferredWidth: HomeAssistant.configured ? 100 : 60
                     Layout.fillHeight: true
-                    Layout.preferredWidth: 1
                 }
             }
         }
     }
 
     component Anim: NumberAnimation {
-        duration: 250
+        duration: Config.motion.panel
         easing.type: Easing.OutCubic
     }
 }

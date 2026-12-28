@@ -25,6 +25,10 @@ Card {
         return colours[School.examUrgency(date)] ?? Config.colours.subtext;
     }
 
+    // The height that fits everything in it: its title and margins, the fields and exams, then
+    // the list.
+    readonly property real wanted: column.parent.y + Config.dashboard.padding * 2 + column.implicitHeight + (list.count ? list.contentHeight : empty.implicitHeight + 24)
+
     title: "Homework"
     note: {
         const open = School.homework.filter(h => !h.done).length;
@@ -32,12 +36,15 @@ Card {
     }
 
     ColumnLayout {
+        id: column
+
         anchors.fill: parent
         spacing: Config.dashboard.spacing
 
         // New entry
         Rectangle {
             Layout.fillWidth: true
+            visible: School.configured
             implicitHeight: 32
             radius: Config.radius(height / 2)
             color: Config.colours.button
@@ -72,7 +79,7 @@ Card {
                 color: Config.colours.text
                 selectionColor: Config.colours.subtext
                 font.family: Config.font.family
-                font.pointSize: Config.font.small
+                font.pointSize: Config.body
                 clip: true
 
                 readOnly: School.adding
@@ -82,7 +89,7 @@ Card {
                 Text {
                     anchors.verticalCenter: parent.verticalCenter
                     visible: !input.text
-                    text: "Eng S. 42 bis 21.11. · exam: M 3.12. · ! for the class"
+                    text: "Eng S. 42 bis 21.11. · exam: M 3.12."
                     color: Config.hint
                     font: input.font
                 }
@@ -153,7 +160,7 @@ Card {
                     text: preview.entry.subject || (preview.names ? `Subject? (${preview.names}…)` : "Subject? Set \"subjects\"")
                     color: preview.entry.subject ? Config.colours.text : Config.colours.red
                     font.family: Config.font.family
-                    font.pointSize: Config.font.small
+                    font.pointSize: Config.body
                     font.bold: !!preview.entry.subject
                 }
 
@@ -163,7 +170,7 @@ Card {
                     elide: Text.ElideRight
                     color: !preview.entry.due ? Config.colours.red : preview.entry.exam ? root.examColour(preview.entry.due) : root.dueColour(preview.entry.due)
                     font.family: Config.font.family
-                    font.pointSize: Config.font.small
+                    font.pointSize: Config.body
                 }
 
                 Text {
@@ -184,7 +191,7 @@ Card {
                 elide: Text.ElideRight
                 color: preview.entry.text ? Config.colours.subtext : Config.colours.red
                 font.family: Config.font.family
-                font.pointSize: Config.font.small
+                font.pointSize: Config.body
             }
         }
 
@@ -199,24 +206,22 @@ Card {
             wrapMode: Text.Wrap
             color: Config.colours.red
             font.family: Config.font.family
-            font.pointSize: Config.font.small
+            font.pointSize: Config.body
         }
 
         Item {
             Layout.fillWidth: true
             Layout.fillHeight: true
 
-            Text {
+            EmptyState {
+                id: empty
+
                 anchors.centerIn: parent
                 visible: list.count === 0
-                width: parent.width
-                horizontalAlignment: Text.AlignHCenter
-                wrapMode: Text.Wrap
-                textFormat: Text.PlainText
-                text: !School.configured ? School.secretError || "Set up school.json (an API token for klas.tilt.mn)" : School.error || (School.loading ? "Loading…" : "Nothing to do")
-                color: Config.colours.subtext
-                font.family: Config.font.family
-                font.pointSize: Config.font.small
+                width: parent.width - 16
+                icon: "\u{F05DA}"
+                title: !School.configured ? "Your homework goes here" : School.error || (School.loading ? "Loading…" : "Nothing to do")
+                detail: School.configured ? "" : School.secretError || "Put an API token for klas.tilt.mn in school.json"
             }
 
             ListView {
@@ -246,8 +251,8 @@ Card {
 
                     width: list.width
                     implicitHeight: row.implicitHeight + 12
-                    radius: Config.radius(14)
-                    color: hover.hovered ? Config.colours.buttonHover : Config.colours.button
+                    radius: Config.corner.card
+                    color: hover.hovered ? Config.colours.button : "transparent"
 
                     HoverHandler {
                         id: hover
@@ -260,7 +265,7 @@ Card {
                         anchors.leftMargin: 4
                         width: 3
                         height: parent.height - 14
-                        radius: Config.radius(1.5)
+                        radius: Config.corner.bar
                         visible: !entry.modelData.done && School.urgency(entry.modelData.due) !== ""
                         color: root.dueColour(entry.modelData.due)
                     }
@@ -291,7 +296,7 @@ Card {
                             Layout.topMargin: 1
                             implicitWidth: 16
                             implicitHeight: 16
-                            radius: Config.radius(8)
+                            radius: Config.radius(height / 2)
                             color: entry.modelData.done ? Config.colours.active : "transparent"
                             border.width: entry.modelData.done ? 0 : 1.5
                             border.color: Config.colours.subtext
@@ -322,7 +327,7 @@ Card {
                                     elide: Text.ElideRight
                                     color: entry.modelData.done ? Config.colours.subtext : Config.colours.text
                                     font.family: Config.font.title
-                                    font.pointSize: Config.font.small
+                                    font.pointSize: Config.body
                                     font.bold: true
                                 }
 
@@ -354,7 +359,7 @@ Card {
                                 elide: Text.ElideRight
                                 color: entry.modelData.done ? Config.colours.subtext : Config.colours.text
                                 font.family: Config.font.family
-                                font.pointSize: Config.font.small
+                                font.pointSize: Config.body
                                 font.strikeout: entry.modelData.done
                             }
 
@@ -449,8 +454,8 @@ Card {
 
                     width: examList.width
                     height: examList.rowHeight
-                    radius: Config.radius(12)
-                    color: examHover.hovered ? Config.colours.buttonHover : Config.colours.button
+                    radius: Config.corner.card
+                    color: examHover.hovered ? Config.colours.button : "transparent"
 
                     HoverHandler {
                         id: examHover
@@ -463,7 +468,7 @@ Card {
                         anchors.leftMargin: 4
                         width: 3
                         height: parent.height - 14
-                        radius: Config.radius(1.5)
+                        radius: Config.corner.bar
                         visible: School.examUrgency(exam.modelData.date) !== "" && !exam.ready
                         color: root.examColour(exam.modelData.date)
                     }
@@ -482,7 +487,7 @@ Card {
                             text: exam.modelData.subject
                             color: Config.colours.text
                             font.family: Config.font.title
-                            font.pointSize: Config.font.small
+                            font.pointSize: Config.body
                             font.bold: true
                         }
 
@@ -637,7 +642,7 @@ Card {
         color: Config.colours.text
         selectionColor: Config.colours.subtext
         font.family: Config.font.family
-        font.pointSize: Config.font.small
+        font.pointSize: Config.body
         clip: true
         onEditingChanged: if (editing) {
             finished = false;
@@ -682,7 +687,7 @@ Card {
 
             Behavior on height {
                 NumberAnimation {
-                    duration: 120
+                    duration: Config.motion.quick
                 }
             }
 
@@ -696,7 +701,7 @@ Card {
                     enabled: !area.pressed
 
                     NumberAnimation {
-                        duration: 200
+                        duration: Config.motion.normal
                         easing.type: Easing.OutCubic
                     }
                 }
@@ -712,13 +717,13 @@ Card {
             radius: Config.radius(5)
             color: Config.colours.text
             border.width: 2
-            border.color: Config.colours.button
+            border.color: Config.colours.card
             scale: slider.active ? 1 : 0
             visible: scale > 0
 
             Behavior on scale {
                 NumberAnimation {
-                    duration: 120
+                    duration: Config.motion.quick
                     easing.type: Easing.OutBack
                 }
             }
@@ -727,7 +732,7 @@ Card {
                 enabled: !area.pressed
 
                 NumberAnimation {
-                    duration: 200
+                    duration: Config.motion.normal
                     easing.type: Easing.OutCubic
                 }
             }

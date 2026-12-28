@@ -255,7 +255,7 @@ ColumnLayout {
 
             Behavior on opacity {
                 NumberAnimation {
-                    duration: 150
+                    duration: Config.motion.quick
                 }
             }
         }
@@ -270,7 +270,7 @@ ColumnLayout {
             text: !root.session.confused ? "" : root.item?.dir === "<" ? `You typed ${root.session.confused.front}, which is ${root.session.confused.back}` : `Mixed up: that's ${root.session.confused.front} = ${root.session.confused.back}`
             color: Config.colours.yellow
             font.family: Config.font.title
-            font.pointSize: Config.font.small
+            font.pointSize: Config.body
         }
 
         // What was typed, against the answer.
@@ -283,7 +283,7 @@ ColumnLayout {
             textFormat: Text.StyledText
             text: visible ? `<font color="${Config.colours.subtext}">You typed </font>${root.paint(root.session.compare)}` : ""
             font.family: Config.font.title
-            font.pointSize: Config.font.small
+            font.pointSize: Config.body
         }
 
         // After an answer judged wrong, in the pane: it was right after all (a synonym, say).
@@ -331,7 +331,7 @@ ColumnLayout {
             text: root.session.note
             color: Config.colours.subtext
             font.family: Config.font.title
-            font.pointSize: Config.font.small
+            font.pointSize: Config.body
         }
 
         RowLayout {
@@ -370,7 +370,7 @@ ColumnLayout {
             text: root.item?.card.hint ?? ""
             color: Config.colours.subtext
             font.family: Config.font.title
-            font.pointSize: Config.font.small
+            font.pointSize: Config.body
             font.italic: true
         }
 
@@ -383,7 +383,7 @@ ColumnLayout {
             text: `\u{F0335} ${root.item?.card.mnemonic ?? ""}`
             color: Config.colours.text
             font.family: Config.font.title
-            font.pointSize: Config.font.small
+            font.pointSize: Config.body
         }
 
         // Mnemonics being thought of, or why there are none, in the pane.
@@ -419,7 +419,7 @@ ColumnLayout {
                     text: `${suggestion.index + 1}  ${suggestion.modelData}`
                     color: pick.containsMouse ? Config.colours.text : Config.colours.yellow
                     font.family: Config.font.title
-                    font.pointSize: Config.font.small
+                    font.pointSize: Config.body
 
                     MouseArea {
                         id: pick

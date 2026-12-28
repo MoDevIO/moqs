@@ -112,7 +112,7 @@ Item {
     }
 
     component Anim: NumberAnimation {
-        duration: 200
+        duration: Config.motion.normal
         easing.type: Easing.OutCubic
     }
 }

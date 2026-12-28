@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Layouts
 import qs.config
+import qs.modules
 import qs.services
 
 // Weather now, over the coming hours and over the coming days.
@@ -11,22 +12,26 @@ Card {
     readonly property real low: Math.min(...Weather.days.map(d => d.min))
     readonly property real high: Math.max(...Weather.days.map(d => d.max))
 
+    // The height that fits everything in it: its title and margins, then the content.
+    readonly property real wanted: now.parent.y + Config.dashboard.padding * 2 + (Weather.current ? now.implicitHeight : empty.implicitHeight + 24)
+
     title: "Weather"
     note: Weather.place
 
-    Text {
+    EmptyState {
+        id: empty
+
         anchors.centerIn: parent
         visible: !Weather.current
-        width: parent.width
-        horizontalAlignment: Text.AlignHCenter
-        wrapMode: Text.Wrap
-        text: !Weather.configured ? Weather.locationError || "Set up weather.json" : Weather.error || "Loading…"
-        color: Config.colours.subtext
-        font.family: Config.font.family
-        font.pointSize: Config.font.small
+        width: parent.width - 16
+        icon: "\u{F0595}"
+        title: !Weather.configured ? "The weather goes here" : Weather.error || "Loading…"
+        detail: Weather.configured ? "" : Weather.locationError || "Put your town in weather.json"
     }
 
     ColumnLayout {
+        id: now
+
         anchors.fill: parent
         visible: !!Weather.current
         spacing: Config.dashboard.spacing
@@ -63,7 +68,7 @@ Card {
                     elide: Text.ElideRight
                     color: Config.colours.text
                     font.family: Config.font.title
-                    font.pointSize: Config.font.small
+                    font.pointSize: Config.body
                     font.bold: true
                 }
 
@@ -80,13 +85,9 @@ Card {
         }
 
         // Coming hours
-        Rectangle {
+        Item {
             Layout.fillWidth: true
-            implicitHeight: hourRow.implicitHeight + 16
-            radius: Config.radius(14)
-            color: Config.colours.button
-
-            Surface {}
+            implicitHeight: hourRow.implicitHeight + 8
 
             RowLayout {
                 id: hourRow
@@ -132,7 +133,7 @@ Card {
                             text: Weather.degrees(hour.modelData.temp)
                             color: Config.colours.text
                             font.family: Config.font.family
-                            font.pointSize: Config.font.small
+                            font.pointSize: Config.body
                         }
                     }
                 }
@@ -145,7 +146,7 @@ Card {
             Layout.fillHeight: true
             Layout.leftMargin: 4
             Layout.rightMargin: 4
-            spacing: 0
+            spacing: 2
 
             Repeater {
                 model: Weather.days
@@ -165,7 +166,7 @@ Card {
                         text: day.index === 0 ? "Today" : Qt.formatDate(day.modelData.date, "ddd")
                         color: Config.colours.text
                         font.family: Config.font.family
-                        font.pointSize: Config.font.small
+                        font.pointSize: Config.body
                     }
 
                     Text {
@@ -192,14 +193,14 @@ Card {
                         text: Weather.degrees(day.modelData.min)
                         color: Config.colours.subtext
                         font.family: Config.font.family
-                        font.pointSize: Config.font.small
+                        font.pointSize: Config.body
                     }
 
                     // The day's range within the coldest and warmest of the shown days.
                     Rectangle {
                         Layout.fillWidth: true
                         implicitHeight: 4
-                        radius: Config.radius(2)
+                        radius: Config.corner.bar
                         color: Config.colours.muted
 
                         Rectangle {
@@ -208,7 +209,7 @@ Card {
                             x: parent.width * (day.modelData.min - root.low) / span
                             width: Math.max(parent.height, parent.width * (day.modelData.max - day.modelData.min) / span)
                             height: parent.height
-                            radius: Config.radius(2)
+                            radius: Config.corner.bar
                             color: Config.colours.text
                         }
                     }
@@ -218,7 +219,7 @@ Card {
                         text: Weather.degrees(day.modelData.max)
                         color: Config.colours.text
                         font.family: Config.font.family
-                        font.pointSize: Config.font.small
+                        font.pointSize: Config.body
                     }
                 }
             }

@@ -69,7 +69,7 @@ Item {
                     elide: Text.ElideRight
                     color: Config.colours.text
                     font.family: Config.font.title
-                    font.pointSize: Config.font.size
+                    font.pointSize: Config.heading
                     font.bold: true
                 }
 
@@ -122,7 +122,7 @@ Item {
 
                 Layout.fillWidth: true
                 implicitHeight: 96
-                radius: Config.radius(Config.border.rounding - Config.controlCentre.padding / 2)
+                radius: Config.corner.card
                 color: hovered ? Config.colours.buttonHover : Config.colours.card
 
                 Surface {}
@@ -131,7 +131,7 @@ Item {
 
                 Behavior on color {
                     ColorAnimation {
-                        duration: 120
+                        duration: Config.motion.quick
                     }
                 }
 
@@ -222,7 +222,7 @@ Item {
                         Layout.fillWidth: true
                         Layout.topMargin: 2
                         implicitHeight: 4
-                        radius: Config.radius(2)
+                        radius: Config.corner.bar
                         color: Config.colours.muted
                         visible: zone.progressing
 
@@ -234,7 +234,7 @@ Item {
 
                             Behavior on width {
                                 NumberAnimation {
-                                    duration: 150
+                                    duration: Config.motion.quick
                                 }
                             }
                         }
@@ -249,7 +249,7 @@ Item {
     }
 
     component Anim: NumberAnimation {
-        duration: 250
+        duration: Config.motion.panel
         easing.type: Easing.OutCubic
     }
 }

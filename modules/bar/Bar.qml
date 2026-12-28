@@ -55,27 +55,20 @@ Item {
         }
     }
 
-    // Right of it: words due, and the lesson.
-    Row {
-        anchors.left: clock.right
-        anchors.leftMargin: 14
-        anchors.verticalCenter: parent.verticalCenter
-        spacing: 14
-
-        VocabDue {
-            anchors.verticalCenter: parent.verticalCenter
-        }
-
-        LessonNow {
-            anchors.verticalCenter: parent.verticalCenter
-        }
-    }
-
     Row {
         anchors.right: parent.right
         anchors.rightMargin: Config.bar.padding
         anchors.verticalCenter: parent.verticalCenter
         spacing: 14
+
+        // Here rather than beside the clock, which stays alone in the middle.
+        LessonNow {
+            anchors.verticalCenter: parent.verticalCenter
+        }
+
+        VocabDue {
+            anchors.verticalCenter: parent.verticalCenter
+        }
 
         UpdatesDue {
             anchors.verticalCenter: parent.verticalCenter

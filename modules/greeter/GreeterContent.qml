@@ -33,7 +33,7 @@ Item {
 
     Behavior on opacity {
         NumberAnimation {
-            duration: 400
+            duration: Config.motion.slow
             easing.type: Easing.OutCubic
         }
     }
@@ -87,7 +87,7 @@ Item {
                 Rectangle {
                     implicitWidth: 28
                     implicitHeight: 28
-                    radius: Config.radius(14)
+                    radius: Config.corner.card
                     color: Config.colours.button
 
                     Surface {}
@@ -169,7 +169,7 @@ Item {
                         text: Greeter.currentSession?.name ?? "No sessions found"
                         color: Config.colours.subtext
                         font.family: Config.font.family
-                        font.pointSize: Config.font.small
+                        font.pointSize: Config.body
                     }
 
                     Text {
@@ -198,7 +198,7 @@ Item {
                     anchors.horizontalCenter: parent.horizontalCenter
                     width: 260
                     height: sessionList.implicitHeight + 12
-                    radius: Config.radius(Config.border.rounding - 6)
+                    radius: Config.corner.card
                     color: Config.colours.card
 
                     Surface {
@@ -251,7 +251,7 @@ Item {
                                         elide: Text.ElideRight
                                         color: Config.colours.text
                                         font.family: Config.font.family
-                                        font.pointSize: Config.font.small
+                                        font.pointSize: Config.body
                                         font.bold: option.chosen
                                     }
                                 }
@@ -284,7 +284,7 @@ Item {
         visible: Weather.configured && Weather.current !== null
         implicitWidth: weatherRow.implicitWidth + 32
         implicitHeight: 52
-        radius: Config.radius(Config.border.rounding - Config.dashboard.padding / 2)
+        radius: Config.corner.card
         color: Config.colours.card
 
         Surface {

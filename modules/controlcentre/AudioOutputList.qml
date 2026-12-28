@@ -63,7 +63,7 @@ Item {
             text: "No audio outputs"
             color: Config.colours.subtext
             font.family: Config.font.family
-            font.pointSize: Config.font.small
+            font.pointSize: Config.body
         }
 
         AppVolumes {

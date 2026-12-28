@@ -27,8 +27,11 @@ Singleton {
         readonly property string sans: "Inter"
         // Titles and names (a tile's, a card's, a song's); a theme can set a display face.
         readonly property string title: family
+        // Names, buttons and fields; text to read; details beside it; a panel's title.
         readonly property int size: 12
+        readonly property int body: 11
         readonly property int small: 10
+        readonly property int heading: 14
         readonly property int icon: 15
     }
 
@@ -44,6 +47,10 @@ Singleton {
         readonly property color buttonHover: "#323232"
         readonly property color active: "#ffffff"
         readonly property color activeText: "#000000"
+        // How full a slider is, what's written on that, and one that's off: calmer than active.
+        readonly property color level: "#484848"
+        readonly property color levelText: "#ffffff"
+        readonly property color levelDim: "#2e2e2e"
         // Cancelled lessons and homework due today or overdue, tomorrow, within three days.
         readonly property color red: "#ff5f57"
         readonly property color orange: "#ff9f43"

@@ -59,7 +59,7 @@ Rectangle {
     }
 
     implicitHeight: layout.implicitHeight + 12
-    radius: Config.radius(Config.border.rounding - Config.controlCentre.padding / 2)
+    radius: Config.corner.card
     color: Config.colours.card
 
     Surface {
@@ -79,7 +79,7 @@ Rectangle {
             text: "Searching…"
             color: Config.colours.subtext
             font.family: Config.font.family
-            font.pointSize: Config.font.small
+            font.pointSize: Config.body
         }
 
         ListView {
@@ -162,7 +162,7 @@ Rectangle {
                         color: Config.colours.text
                         selectionColor: Config.colours.subtext
                         font.family: Config.font.family
-                        font.pointSize: Config.font.small
+                        font.pointSize: Config.body
                         clip: true
 
                         onAccepted: {

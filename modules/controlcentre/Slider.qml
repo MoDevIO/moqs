@@ -31,13 +31,13 @@ Item {
             width: Math.max(track.height, track.width * Math.min(1, root.value))
             height: parent.height
             radius: Config.radius(height / 2)
-            color: root.dimmed ? Config.colours.subtext : Config.colours.active
+            color: root.dimmed ? Config.levelDim : Config.level
 
             Behavior on width {
                 enabled: !drag.pressed
 
                 NumberAnimation {
-                    duration: 120
+                    duration: Config.motion.quick
                 }
             }
         }
@@ -77,7 +77,7 @@ Item {
         x: (track.height - width) / 2
         anchors.verticalCenter: parent.verticalCenter
         text: root.icon
-        color: Config.colours.activeText
+        color: Config.levelText
         font.family: Config.font.family
         font.pointSize: Config.font.icon
     }
@@ -87,7 +87,7 @@ Item {
         anchors.rightMargin: 14
         anchors.verticalCenter: parent.verticalCenter
         text: root.valueText
-        color: root.value > 0.88 ? Config.colours.activeText : Config.colours.subtext
+        color: root.value > 0.88 ? Config.levelText : Config.colours.subtext
         font.family: Config.font.family
         font.pointSize: Config.font.small
     }

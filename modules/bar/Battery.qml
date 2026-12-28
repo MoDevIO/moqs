@@ -43,7 +43,7 @@ Item {
 
         Behavior on width {
             NumberAnimation {
-                duration: 250
+                duration: Config.motion.panel
                 easing.type: Easing.OutCubic
             }
         }
@@ -64,7 +64,7 @@ Item {
 
             Behavior on opacity {
                 NumberAnimation {
-                    duration: 250
+                    duration: Config.motion.panel
                     easing.type: Easing.OutCubic
                 }
             }

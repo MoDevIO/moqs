@@ -119,7 +119,7 @@ Item {
                 text: Updates.running ? `Updating · ${root.duration(root.now - Updates.startedAt)}` : Updates.step === "failed" ? `Last update failed${Updates.endedAt ? ` · ${Qt.formatDateTime(new Date(Updates.endedAt), "ddd hh:mm")}` : ""}` : `Last update · ${Updates.message || "done"}${Updates.endedAt ? ` · ${Qt.formatDateTime(new Date(Updates.endedAt), "ddd hh:mm")}` : ""}${Updates.endedAt && Updates.startedAt ? `, took ${root.duration(Updates.endedAt - Updates.startedAt)}` : ""}`
                 color: Updates.step === "failed" ? Config.colours.red : Config.colours.subtext
                 font.family: Config.font.family
-                font.pointSize: Config.font.small
+                font.pointSize: Config.body
                 wrapMode: Text.Wrap
             }
 
@@ -162,7 +162,7 @@ Item {
                         text: root.stepNames[stepRow.modelData] + (stepRow.state === "skipped" && root.upToDateRun ? " · nothing changed" : "")
                         color: stepRow.state === "todo" || stepRow.state === "skipped" ? Config.hint : Config.colours.text
                         font.family: Config.font.family
-                        font.pointSize: Config.font.small
+                        font.pointSize: Config.body
                     }
                 }
             }
@@ -197,7 +197,7 @@ Item {
                         elide: Text.ElideRight
                         color: Config.colours.text
                         font.family: Config.font.family
-                        font.pointSize: Config.font.small
+                        font.pointSize: Config.body
                     }
 
                     Text {
@@ -260,7 +260,7 @@ Item {
                                 elide: Text.ElideRight
                                 color: Config.colours.text
                                 font.family: Config.font.family
-                                font.pointSize: Config.font.small
+                                font.pointSize: Config.body
                             }
 
                             Text {
@@ -282,7 +282,7 @@ Item {
             Layout.fillWidth: true
             visible: Updates.step === "failed" && Updates.tail.length > 0
             implicitHeight: tailText.implicitHeight + 12
-            radius: Config.radius(8)
+            radius: Config.corner.inner
             color: Config.colours.button
 
             Surface {}

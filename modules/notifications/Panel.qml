@@ -152,7 +152,7 @@ Item {
                     text: "Notifications"
                     color: Config.colours.text
                     font.family: Config.font.title
-                    font.pointSize: Config.font.size
+                    font.pointSize: Config.heading
                     font.bold: true
                 }
 
@@ -207,7 +207,7 @@ Item {
                 text: Notifs.dnd ? "No notifications · Do not disturb is on" : "No notifications"
                 color: Config.hint
                 font.family: Config.font.family
-                font.pointSize: Config.font.small
+                font.pointSize: Config.body
             }
 
             ListView {
@@ -239,7 +239,7 @@ Item {
     }
 
     component Anim: NumberAnimation {
-        duration: 250
+        duration: Config.motion.panel
         easing.type: Easing.OutCubic
     }
 }

@@ -13,7 +13,7 @@ Item {
 
     Behavior on opacity {
         NumberAnimation {
-            duration: 400
+            duration: Config.motion.slow
         }
     }
 

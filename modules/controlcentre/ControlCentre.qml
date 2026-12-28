@@ -475,7 +475,7 @@ Item {
     }
 
     component Anim: NumberAnimation {
-        duration: 250
+        duration: Config.motion.panel
         easing.type: Easing.OutCubic
     }
 }

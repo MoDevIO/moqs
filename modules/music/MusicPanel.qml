@@ -143,18 +143,18 @@ Item {
             }
 
             // Setup hint
-            Text {
+            Item {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
-                Layout.margins: 24
                 visible: !Navidrome.configured
-                wrapMode: Text.Wrap
-                verticalAlignment: Text.AlignVCenter
-                textFormat: Text.PlainText
-                text: `Create ${Quickshell.shellPath("navidrome.json")} with:\n\n{\n  "url": "https://music.example.com",\n  "username": "you",\n  "password": "…"\n}\n\n("passwordCommand" works instead of "password".)`
-                color: Config.colours.subtext
-                font.family: Config.font.family
-                font.pointSize: Config.font.small
+
+                EmptyState {
+                    anchors.centerIn: parent
+                    width: parent.width - 64
+                    icon: "\u{F075A}"
+                    title: "Your music goes here"
+                    detail: "Put your Navidrome address and login in navidrome.json, next to shell.qml. The README has an example."
+                }
             }
 
             // Now playing
@@ -165,7 +165,7 @@ Item {
                 Layout.rightMargin: Config.controlCentre.padding
                 visible: Navidrome.configured
                 implicitHeight: nowPlaying.implicitHeight + 24
-                radius: Config.radius(Config.border.rounding - Config.controlCentre.padding / 2)
+                radius: Config.corner.card
                 color: Config.colours.card
 
                 Surface {
@@ -258,13 +258,13 @@ Item {
                                 anchors.verticalCenter: parent.verticalCenter
                                 width: parent.width
                                 height: 4
-                                radius: Config.radius(2)
+                                radius: Config.corner.bar
                                 color: Config.colours.button
 
                                 Rectangle {
                                     width: parent.width * (Player.duration > 0 ? Math.min(1, Player.position / Player.duration) : 0)
                                     height: parent.height
-                                    radius: Config.radius(2)
+                                    radius: Config.corner.bar
                                     color: Config.colours.active
                                 }
                             }
@@ -328,7 +328,7 @@ Item {
                     color: Config.colours.text
                     selectionColor: Config.colours.subtext
                     font.family: Config.font.family
-                    font.pointSize: Config.font.small
+                    font.pointSize: Config.body
                     clip: true
 
                     onTextChanged: searchDelay.restart()
@@ -389,7 +389,7 @@ Item {
                     elide: Text.ElideRight
                     color: Config.colours.text
                     font.family: Config.font.title
-                    font.pointSize: Config.font.small
+                    font.pointSize: Config.body
                     font.bold: true
                 }
 
@@ -410,7 +410,7 @@ Item {
                             text: modelData[1]
                             color: mode.current === modelData[0] ? Config.colours.text : modeArea.containsMouse ? Config.colours.subtext : Config.hint
                             font.family: Config.font.family
-                            font.pointSize: Config.font.small
+                            font.pointSize: Config.body
 
                             MouseArea {
                                 id: modeArea
@@ -458,7 +458,7 @@ Item {
                 text: Navidrome.error || (Navidrome.loading ? "Loading…" : Navidrome.results ? "No results" : Navidrome.artist ? "Nothing by this artist" : "No albums")
                 color: Navidrome.error ? Config.colours.red : Config.colours.subtext
                 font.family: Config.font.family
-                font.pointSize: Config.font.small
+                font.pointSize: Config.body
             }
 
             // What went wrong while there's still a list to show.
@@ -565,7 +565,7 @@ Item {
     }
 
     component Anim: NumberAnimation {
-        duration: 250
+        duration: Config.motion.panel
         easing.type: Easing.OutCubic
     }
 }

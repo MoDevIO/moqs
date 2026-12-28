@@ -17,14 +17,14 @@ Rectangle {
     signal clicked
 
     implicitHeight: 44
-    radius: Config.radius(12)
+    radius: Config.corner.card
     color: active ? Config.colours.active : area.containsMouse ? Config.colours.buttonHover : "transparent"
 
     Surface {}
 
     Behavior on color {
         ColorAnimation {
-            duration: 120
+            duration: Config.motion.quick
         }
     }
 
@@ -61,7 +61,7 @@ Rectangle {
                 elide: Text.ElideRight
                 color: root.active ? Config.colours.activeText : Config.colours.text
                 font.family: Config.font.title
-                font.pointSize: Config.font.small
+                font.pointSize: Config.body
                 font.bold: true
             }
 

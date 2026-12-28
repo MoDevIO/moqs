@@ -4,6 +4,8 @@ import QtQuick
 import Quickshell
 
 Singleton {
+    id: root
+
     readonly property QtObject border: QtObject {
         readonly property int thickness: 8
         readonly property int rounding: 20
@@ -111,7 +113,9 @@ Singleton {
 
     readonly property QtObject dashboard: QtObject {
         readonly property int width: 1400
-        readonly property int height: 420
+        // As high as the fullest card needs, between these.
+        readonly property int minHeight: 240
+        readonly property int height: 440
         // How far it peeks out while the pointer rests on the bottom border.
         readonly property int peek: 14
         // Fraction of its height it must be pulled up to stay open on release; the same goes
@@ -227,6 +231,31 @@ Singleton {
     // Hints, placeholders and other dim text: readable on buttons too, unlike muted, which is
     // for lines, dots and tracks. A theme without one of its own keeps its muted.
     readonly property color hint: Theme.colours.hint ?? Theme.colours.muted
+
+    // Text to read and panel titles; a theme without them keeps its small and usual size.
+    readonly property int body: Theme.font.body ?? Theme.font.small
+    readonly property int heading: Theme.font.heading ?? Theme.font.size
+    // Sliders; a theme without colours for them fills them with its active one.
+    readonly property color level: Theme.colours.level ?? Theme.colours.active
+    readonly property color levelText: Theme.colours.levelText ?? Theme.colours.activeText
+    readonly property color levelDim: Theme.colours.levelDim ?? Theme.colours.subtext
+
+    // The corners there are, besides the border's rounding and fully round ones (half the
+    // height): cards and tiles, things inside them, and thin bars and outlines.
+    readonly property QtObject corner: QtObject {
+        readonly property real card: root.radius(14)
+        readonly property real inner: root.radius(8)
+        readonly property real bar: root.radius(3)
+    }
+
+    // How long things take to move, in ms: hovering and small changes, things that move or
+    // fade, panels opening, and slow changes such as a level creeping up.
+    readonly property QtObject motion: QtObject {
+        readonly property int quick: 120
+        readonly property int normal: 200
+        readonly property int panel: 250
+        readonly property int slow: 400
+    }
 
     readonly property QtObject hyprland: QtObject {
         // Outer gap between windows and the frame.

@@ -64,7 +64,7 @@ Item {
                     color: Config.colours.text
                     selectionColor: Config.colours.subtext
                     font.family: Config.font.family
-                    font.pointSize: Config.font.small
+                    font.pointSize: Config.body
                     clip: true
 
                     onAccepted: root.pick(root.shown[list.currentIndex])
@@ -231,7 +231,7 @@ Item {
                         maximumLineCount: 1
                         color: row.entry.image ? Config.colours.subtext : Config.colours.text
                         font.family: Config.font.family
-                        font.pointSize: Config.font.small
+                        font.pointSize: Config.body
                     }
 
                     // Remove just this entry.
@@ -272,7 +272,7 @@ Item {
             text: !Clipboard.available ? "cliphist isn't installed" : search.text ? "Nothing matches" : "Nothing copied yet"
             color: Config.colours.subtext
             font.family: Config.font.family
-            font.pointSize: Config.font.small
+            font.pointSize: Config.body
         }
     }
 }

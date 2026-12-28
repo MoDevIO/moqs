@@ -10,6 +10,9 @@ import qs.modules
 Card {
     id: root
 
+    // The height that fits everything in it: its title and margins, then the content.
+    readonly property real wanted: list.parent.y + Config.dashboard.padding * 2 + (list.count ? list.contentHeight : empty.implicitHeight + 24)
+
     title: "Timetable"
     note: School.dayName(School.viewDate)
 
@@ -27,24 +30,23 @@ Card {
         }
     }
 
-    Text {
+    EmptyState {
+        id: empty
+
         anchors.centerIn: parent
         visible: list.count === 0
-        width: parent.width
-        horizontalAlignment: Text.AlignHCenter
-        wrapMode: Text.Wrap
-        text: {
+        width: parent.width - 16
+        icon: "\u{F00ED}"
+        title: {
             if (!School.configured)
-                return School.secretError || "Set up school.json (an API token for klas.tilt.mn)";
+                return "Your timetable goes here";
             if (School.error)
                 return School.error;
             if (School.loading || (School.selectedDate && !School.loaded[School.selectedDate]))
                 return "Loading…";
             return School.selectedDate ? "No lessons" : `No lessons in the next ${Config.school.days} days`;
         }
-        color: Config.colours.subtext
-        font.family: Config.font.family
-        font.pointSize: Config.font.small
+        detail: School.configured ? "" : School.secretError || "Put an API token for klas.tilt.mn in school.json"
     }
 
     ListView {
@@ -80,15 +82,27 @@ Card {
 
                     required property var modelData
                     readonly property bool current: modelData.date === School.today && School.time >= modelData.start && School.time < modelData.end && !modelData.cancelled
-                    readonly property color fg: current ? Config.colours.activeText : modelData.cancelled ? Config.colours.red : Config.colours.text
-                    readonly property color dim: current ? Qt.alpha(Config.colours.activeText, 0.6) : Config.colours.subtext
+                    readonly property color fg: modelData.cancelled ? Config.colours.red : Config.colours.text
+                    readonly property color dim: Config.colours.subtext
                     readonly property var homework: modelData.cancelled ? [] : School.homeworkFor(modelData)
 
                     width: (lessonRow.width - lessonRow.spacing * (lessonRow.modelData.length - 1)) / lessonRow.modelData.length
                     height: lessonRow.tallest
-                    implicitHeight: row.implicitHeight + 16
-                    radius: Config.radius(14)
-                    color: current ? Config.colours.active : Config.colours.button
+                    implicitHeight: row.implicitHeight + 12
+                    radius: Config.corner.card
+                    color: current ? Config.colours.button : "transparent"
+
+                    // The lesson running now.
+                    Rectangle {
+                        anchors.left: parent.left
+                        anchors.verticalCenter: parent.verticalCenter
+                        anchors.leftMargin: 4
+                        width: 3
+                        height: parent.height - 14
+                        radius: Config.corner.bar
+                        visible: lesson.current
+                        color: Config.colours.active
+                    }
 
                     RowLayout {
                         id: row
@@ -107,7 +121,7 @@ Card {
                                 text: School.clock(lesson.modelData.start)
                                 color: lesson.fg
                                 font.family: Config.font.family
-                                font.pointSize: Config.font.small
+                                font.pointSize: Config.body
                             }
 
                             Text {
@@ -133,7 +147,7 @@ Card {
                                     elide: Text.ElideRight
                                     color: lesson.fg
                                     font.family: Config.font.title
-                                    font.pointSize: Config.font.small
+                                    font.pointSize: Config.body
                                     font.bold: true
                                     font.strikeout: lesson.modelData.cancelled
                                 }
@@ -143,7 +157,7 @@ Card {
                                     text: "\u{F05DA}"
                                     color: lesson.fg
                                     font.family: Config.font.family
-                                    font.pointSize: Config.font.small
+                                    font.pointSize: Config.body
 
                                     HoverHandler {
                                         id: homeworkHover

@@ -89,14 +89,14 @@ PopupWindow {
 
         Behavior on scale {
             NumberAnimation {
-                duration: 120
+                duration: Config.motion.quick
                 easing.type: Easing.OutCubic
             }
         }
 
         Behavior on opacity {
             NumberAnimation {
-                duration: 120
+                duration: Config.motion.quick
                 easing.type: Easing.OutCubic
             }
         }

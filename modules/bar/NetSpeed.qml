@@ -31,7 +31,7 @@ Row {
 
     Behavior on opacity {
         NumberAnimation {
-            duration: 250
+            duration: Config.motion.panel
         }
     }
 

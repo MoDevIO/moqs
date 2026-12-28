@@ -30,7 +30,7 @@ Rectangle {
 
         Behavior on rotation {
             NumberAnimation {
-                duration: 200
+                duration: Config.motion.normal
                 easing.type: Easing.OutCubic
             }
         }

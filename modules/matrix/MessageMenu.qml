@@ -99,7 +99,7 @@ Item {
         readonly property real gap: root.button ? 4 : 0
         readonly property real below: root.at.y + root.button + gap
         y: below + height <= root.height - 8 ? below : Math.max(8, root.at.y - gap - height)
-        radius: Config.radius(18)
+        radius: Config.radius(Config.border.rounding)
         color: Config.colours.button
         border.width: 1
         border.color: Config.colours.buttonHover
@@ -136,7 +136,7 @@ Item {
                 Rectangle {
                     width: 36
                     height: 36
-                    radius: Config.radius(18)
+                    radius: Config.radius(height / 2)
                     color: moreArea.containsMouse ? Config.colours.buttonHover : "transparent"
 
                     Text {
@@ -252,7 +252,7 @@ Item {
                     color: Config.colours.text
                     selectionColor: Config.colours.subtext
                     font.family: Config.font.family
-                    font.pointSize: Config.font.small
+                    font.pointSize: Config.body
                     clip: true
 
                     // What's searched for, a moment after the typing stops.
@@ -317,7 +317,7 @@ Item {
                     text: "No emoji found"
                     color: Config.colours.subtext
                     font.family: Config.font.family
-                    font.pointSize: Config.font.small
+                    font.pointSize: Config.body
                 }
             }
         }
@@ -332,7 +332,7 @@ Item {
 
         width: 36
         height: 36
-        radius: Config.radius(18)
+        radius: Config.radius(height / 2)
         color: mine ? Config.colours.active : emojiArea.containsMouse ? Config.colours.buttonHover : "transparent"
 
         Text {
@@ -363,7 +363,7 @@ Item {
 
         width: parent.width
         height: 34
-        radius: Config.radius(12)
+        radius: Config.corner.card
         color: filled ? Config.colours.red : entryArea.containsMouse ? Config.colours.buttonHover : "transparent"
 
         readonly property color ink: filled ? "#000000" : danger ? Config.colours.red : Config.colours.text
@@ -387,7 +387,7 @@ Item {
             anchors.verticalCenter: parent.verticalCenter
             color: entry.ink
             font.family: Config.font.family
-            font.pointSize: Config.font.small
+            font.pointSize: Config.body
         }
 
         MouseArea {

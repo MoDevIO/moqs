@@ -17,7 +17,7 @@ Item {
 
     Behavior on implicitWidth {
         NumberAnimation {
-            duration: 200
+            duration: Config.motion.normal
             easing.type: Easing.OutCubic
         }
     }
@@ -38,13 +38,13 @@ Item {
 
         Behavior on opacity {
             NumberAnimation {
-                duration: 150
+                duration: Config.motion.quick
             }
         }
 
         Behavior on scale {
             NumberAnimation {
-                duration: 150
+                duration: Config.motion.quick
             }
         }
 
@@ -77,13 +77,13 @@ Item {
 
         Behavior on opacity {
             NumberAnimation {
-                duration: 150
+                duration: Config.motion.quick
             }
         }
 
         Behavior on scale {
             NumberAnimation {
-                duration: 150
+                duration: Config.motion.quick
             }
         }
 
@@ -113,7 +113,7 @@ Item {
 
                 Behavior on width {
                     NumberAnimation {
-                        duration: 100
+                        duration: Config.motion.quick
                         easing.type: Easing.OutCubic
                     }
                 }

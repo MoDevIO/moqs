@@ -174,7 +174,7 @@ Item {
 
                 Layout.fillWidth: true
                 implicitHeight: Config.displays.stage
-                radius: Config.radius(14)
+                radius: Config.corner.card
                 color: Config.colours.card
 
                 Surface {
@@ -200,7 +200,7 @@ Item {
                         width: modelData.w * stage.zoom
                         height: modelData.h * stage.zoom
                         z: boxArea.drag.active ? 2 : 1
-                        radius: Config.radius(6)
+                        radius: Config.corner.inner
                         color: source ? Config.colours.active : boxArea.containsMouse ? Config.colours.buttonHover : Config.colours.button
                         border.width: picked ? 2 : 1
                         border.color: picked ? Config.colours.active : Config.colours.muted
@@ -273,7 +273,7 @@ Item {
                 wrapMode: Text.Wrap
                 color: Displays.countdown > 0 ? Config.colours.text : Config.colours.subtext
                 font.family: Config.font.family
-                font.pointSize: Config.font.small
+                font.pointSize: Config.body
             }
 
             // Resolution and scale of the display clicked.
@@ -337,7 +337,7 @@ Item {
                         text: `${picker.monitor ? Displays.modeName(Displays.modeOf(picker.monitor)) : ""}  ${picker.listOpen ? "\u{F0143}" : "\u{F0140}"}`
                         color: Config.colours.text
                         font.family: Config.font.family
-                        font.pointSize: Config.font.small
+                        font.pointSize: Config.body
                     }
 
                     MouseArea {
@@ -382,7 +382,7 @@ Item {
                             text: Displays.modeName(modeRow.modelData)
                             color: modeRow.current ? Config.colours.activeText : Config.colours.text
                             font.family: Config.font.family
-                            font.pointSize: Config.font.small
+                            font.pointSize: Config.body
                             font.bold: modeRow.current
                         }
 
@@ -432,7 +432,7 @@ Item {
                                 text: Displays.scaleName(chip.modelData)
                                 color: chip.current ? Config.colours.activeText : Config.colours.text
                                 font.family: Config.font.family
-                                font.pointSize: Config.font.small
+                                font.pointSize: Config.body
                                 font.bold: chip.current
                             }
 
@@ -479,7 +479,7 @@ Item {
     }
 
     component Anim: NumberAnimation {
-        duration: 250
+        duration: Config.motion.panel
         easing.type: Easing.OutCubic
     }
 }

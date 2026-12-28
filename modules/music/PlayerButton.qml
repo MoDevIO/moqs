@@ -12,7 +12,7 @@ Rectangle {
 
     width: 32
     height: 32
-    radius: Config.radius(16)
+    radius: Config.radius(height / 2)
     color: primary ? Config.colours.active : area.containsMouse ? Config.colours.buttonHover : "transparent"
 
     Text {

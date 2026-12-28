@@ -16,13 +16,15 @@ Rectangle {
 
     implicitHeight: 36
     radius: Config.radius(height / 2)
-    color: active ? Config.colours.active : clickable && hover.hovered ? Config.colours.buttonHover : Config.colours.button
+    color: active ? Config.colours.active : !clickable ? "transparent" : hover.hovered ? Config.colours.buttonHover : Config.colours.button
 
-    Surface {}
+    Surface {
+        visible: entry.clickable
+    }
 
     Behavior on color {
         ColorAnimation {
-            duration: 120
+            duration: Config.motion.quick
         }
     }
 
@@ -59,7 +61,7 @@ Rectangle {
             elide: Text.ElideRight
             color: entry.active ? Config.colours.activeText : Config.colours.text
             font.family: Config.font.family
-            font.pointSize: Config.font.small
+            font.pointSize: Config.body
         }
 
         Text {

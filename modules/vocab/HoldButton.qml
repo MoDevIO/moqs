@@ -53,7 +53,7 @@ Rectangle {
 
             running: false
             to: 0
-            duration: 200
+            duration: Config.motion.normal
             easing.type: Easing.OutCubic
         }
     }

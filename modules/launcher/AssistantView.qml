@@ -49,7 +49,7 @@ Flickable {
                     wrapMode: Text.Wrap
                     color: Config.colours.subtext
                     font.family: Config.font.family
-                    font.pointSize: Config.font.small
+                    font.pointSize: Config.body
                 }
 
                 RowLayout {
@@ -119,7 +119,7 @@ Flickable {
             text: "Thinking…"
             color: Config.colours.subtext
             font.family: Config.font.family
-            font.pointSize: Config.font.small
+            font.pointSize: Config.body
 
             SequentialAnimation on opacity {
                 running: Assistant.busy
@@ -142,7 +142,7 @@ Flickable {
             Layout.fillWidth: true
             visible: !!Assistant.pending
             implicitHeight: pendingColumn.implicitHeight + 20
-            radius: Config.radius(12)
+            radius: Config.corner.card
             color: Config.colours.card
 
             Surface {
@@ -166,7 +166,7 @@ Flickable {
                     wrapMode: Text.WrapAnywhere
                     color: Config.colours.text
                     font.family: Config.font.family
-                    font.pointSize: Config.font.small
+                    font.pointSize: Config.body
                 }
 
                 Text {
@@ -175,7 +175,7 @@ Flickable {
                     text: `<font color="${Config.colours.orange}">${Assistant.pending?.label ?? ""}?</font>&nbsp;&nbsp;<font color="${Config.colours.subtext}">Enter yes · Esc no</font>`
                     wrapMode: Text.Wrap
                     font.family: Config.font.family
-                    font.pointSize: Config.font.small
+                    font.pointSize: Config.body
                 }
             }
         }

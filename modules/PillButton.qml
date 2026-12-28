@@ -29,7 +29,7 @@ Rectangle {
         textFormat: Text.PlainText
         color: button.primary ? Config.colours.activeText : Config.colours.text
         font.family: Config.font.family
-        font.pointSize: Config.font.small
+        font.pointSize: Config.body
         font.bold: button.primary
     }
 

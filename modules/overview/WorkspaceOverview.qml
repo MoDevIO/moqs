@@ -111,7 +111,7 @@ Item {
 
                     width: root.cellW
                     height: root.cellH
-                    radius: Config.radius(10)
+                    radius: Config.corner.inner
                     color: drop.containsDrag ? Config.colours.buttonHover : Config.colours.card
                     border.width: wsId === root.activeId ? 2 : 0
                     border.color: Config.colours.active
@@ -165,7 +165,7 @@ Item {
 
                             ClippingRectangle {
                                 anchors.fill: parent
-                                radius: Config.radius(6)
+                                radius: Config.corner.inner
                                 color: Config.colours.button
 
                                 ScreencopyView {
@@ -187,7 +187,7 @@ Item {
 
                             Rectangle {
                                 anchors.fill: parent
-                                radius: Config.radius(6)
+                                radius: Config.corner.inner
                                 color: "transparent"
                                 border.width: area.containsMouse || win.modelData.activated ? 2 : 0
                                 border.color: Config.colours.active
@@ -250,7 +250,7 @@ Item {
     }
 
     component Anim: NumberAnimation {
-        duration: 250
+        duration: Config.motion.panel
         easing.type: Easing.OutCubic
     }
 }

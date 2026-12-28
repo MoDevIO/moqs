@@ -119,7 +119,7 @@ Item {
 
         Behavior on scale {
             Anim {
-                duration: 300
+                duration: Config.motion.slow
             }
         }
         clip: true
@@ -147,21 +147,21 @@ Item {
 
                 width: root.coverW
                 height: root.coverW * 1.5
-                radius: Config.radius(8)
+                radius: Config.corner.inner
                 color: Config.colours.card
                 scale: cell.picked ? 1 : 0.94
                 opacity: cell.picked ? 1 : 0.7
 
                 Behavior on scale {
                     NumberAnimation {
-                        duration: 150
+                        duration: Config.motion.quick
                         easing.type: Easing.OutCubic
                     }
                 }
 
                 Behavior on opacity {
                     NumberAnimation {
-                        duration: 150
+                        duration: Config.motion.quick
                     }
                 }
 
@@ -226,7 +226,7 @@ Item {
 
         width: parent.width
         height: root.implicitHeight
-        radius: Config.radius(12)
+        radius: Config.corner.card
         color: Config.colours.card
         opacity: root.starting ? 1 : 0
         visible: opacity > 0
@@ -243,13 +243,13 @@ Item {
 
         Behavior on opacity {
             Anim {
-                duration: 250
+                duration: Config.motion.panel
             }
         }
 
         Behavior on scale {
             Anim {
-                duration: 350
+                duration: Config.motion.slow
             }
         }
 
@@ -323,13 +323,13 @@ Item {
                     id: launchCover
 
                     anchors.fill: parent
-                    radius: Config.radius(8)
+                    radius: Config.corner.inner
                     color: Config.colours.button
                     scale: root.starting ? 1 : 0.85
 
                     Behavior on scale {
                         Anim {
-                            duration: 450
+                            duration: Config.motion.slow
                             easing.type: Easing.OutBack
                         }
                     }
@@ -401,7 +401,7 @@ Item {
 
                     Behavior on x {
                         Anim {
-                            duration: 450
+                            duration: Config.motion.slow
                         }
                     }
                 }
@@ -441,13 +441,13 @@ Item {
                                 NumberAnimation {
                                     from: 0.2
                                     to: 1
-                                    duration: 300
+                                    duration: Config.motion.slow
                                 }
 
                                 NumberAnimation {
                                     from: 1
                                     to: 0.2
-                                    duration: 300
+                                    duration: Config.motion.slow
                                 }
 
                                 PauseAnimation {
@@ -511,7 +511,7 @@ Item {
     }
 
     component Anim: NumberAnimation {
-        duration: 200
+        duration: Config.motion.normal
         easing.type: Easing.OutCubic
     }
 }

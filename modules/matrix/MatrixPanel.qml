@@ -469,7 +469,7 @@ Item {
                     elide: Text.ElideRight
                     color: Config.colours.text
                     font.family: Config.font.title
-                    font.pointSize: Config.font.size
+                    font.pointSize: Config.heading
                     font.bold: true
                 }
 
@@ -482,18 +482,31 @@ Item {
                 }
             }
 
-            // Setup hint, connection problems
+            // Setup hint
+            Item {
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+                visible: !Matrix.configured
+
+                EmptyState {
+                    anchors.centerIn: parent
+                    width: parent.width - 64
+                    icon: "\u{F0B79}"
+                    title: "Your chats go here"
+                    detail: Matrix.secretError || "Log in to gomuks-web at localhost:29325, then put its address and login in matrix.json, next to shell.qml. The README has an example."
+                }
+            }
+
+            // Connection problems
             Text {
                 Layout.fillWidth: true
-                Layout.fillHeight: !Matrix.configured
                 Layout.leftMargin: 20
                 Layout.rightMargin: 20
-                visible: text !== ""
+                visible: Matrix.configured && text !== ""
                 wrapMode: Text.Wrap
-                verticalAlignment: Text.AlignVCenter
                 textFormat: Text.PlainText
-                text: Matrix.secretError ? Matrix.secretError : !Matrix.configured ? `Run gomuks-web, log in at http://localhost:29325, then create ${Quickshell.shellPath("matrix.json")}:\n\n{\n  "url": "http://localhost:29325",\n  "username": "gomuks web user",\n  "password": "…"\n}\n\n("passwordCommand" works instead of "password".)` : root.statusText
-                color: Matrix.status === "error" && Matrix.configured ? Config.colours.red : Config.colours.subtext
+                text: Matrix.secretError || root.statusText
+                color: Matrix.status === "error" ? Config.colours.red : Config.colours.subtext
                 font.family: Config.font.family
                 font.pointSize: Config.font.small
             }
@@ -540,7 +553,7 @@ Item {
                     color: Config.colours.text
                     selectionColor: Config.colours.subtext
                     font.family: Config.font.family
-                    font.pointSize: Config.font.small
+                    font.pointSize: Config.body
                     clip: true
 
                     onTextChanged: {
@@ -677,7 +690,7 @@ Item {
 
                         width: parent.width
                         implicitHeight: 48
-                        radius: Config.radius(14)
+                        radius: Config.corner.card
                         color: Config.colours.card
 
                         Surface {
@@ -707,7 +720,7 @@ Item {
                                     elide: Text.ElideRight
                                     color: Config.colours.text
                                     font.family: Config.font.title
-                                    font.pointSize: Config.font.small
+                                    font.pointSize: Config.body
                                     font.bold: true
                                 }
 
@@ -806,7 +819,7 @@ Item {
                         text: Matrix.searchFailed ? "Couldn't search the messages" : Matrix.searching || !Matrix.searchResults ? "Searching…" : "No messages found"
                         color: Matrix.searchFailed ? Config.colours.red : Config.colours.subtext
                         font.family: Config.font.family
-                        font.pointSize: Config.font.small
+                        font.pointSize: Config.body
                     }
 
                     Repeater {
@@ -820,7 +833,7 @@ Item {
 
                             width: rooms.width
                             implicitHeight: hitLayout.implicitHeight + 16
-                            radius: Config.radius(14)
+                            radius: Config.corner.card
                             color: hitArea.containsMouse ? Config.colours.buttonHover : "transparent"
 
                             Surface {}
@@ -872,7 +885,7 @@ Item {
                                             elide: Text.ElideRight
                                             color: Config.colours.text
                                             font.family: Config.font.title
-                                            font.pointSize: Config.font.small
+                                            font.pointSize: Config.body
                                             font.bold: true
                                         }
 
@@ -915,7 +928,7 @@ Item {
 
                     width: rooms.width
                     implicitHeight: 48
-                    radius: Config.radius(14)
+                    radius: Config.corner.card
                     color: roomArea.containsMouse ? Config.colours.buttonHover : "transparent"
 
                     readonly property bool renaming: root.renaming === meta.room_id
@@ -968,7 +981,7 @@ Item {
                                 elide: Text.ElideRight
                                 color: Config.colours.text
                                 font.family: Config.font.family
-                                font.pointSize: Config.font.small
+                                font.pointSize: Config.body
                                 font.bold: roomRow.unread > 0
                             }
 
@@ -987,7 +1000,7 @@ Item {
                                 color: Config.colours.text
                                 selectionColor: Config.colours.subtext
                                 font.family: Config.font.family
-                                font.pointSize: Config.font.small
+                                font.pointSize: Config.body
                                 font.bold: true
                                 clip: true
 
@@ -1021,7 +1034,7 @@ Item {
                             visible: roomRow.unread > 0
                             implicitWidth: Math.max(20, count.implicitWidth + 10)
                             implicitHeight: 20
-                            radius: Config.radius(10)
+                            radius: Config.radius(height / 2)
                             color: roomRow.highlight ? Config.colours.active : Config.colours.button
 
                             Surface {}
@@ -1125,7 +1138,7 @@ Item {
                     visible: !timeline.following && !menu.open && timeline.originY + timeline.contentHeight - timeline.height - timeline.contentY > 60
                     width: downText.implicitWidth + 28
                     height: 30
-                    radius: Config.radius(15)
+                    radius: Config.radius(height / 2)
                     color: downArea.containsMouse ? Config.colours.buttonHover : Config.colours.button
 
                     Surface {}
@@ -1234,7 +1247,7 @@ Item {
                             opacity: Matrix.pending(msg.evt) ? 0.55 : 1
                             width: Math.max(picture.visible ? picture.width + 8 : 0, body.visible ? Math.min(body.implicitWidth, maxWidth) + 24 : 0, quote.visible ? quote.width + 24 : 0)
                             height: content.implicitHeight + (body.visible ? 14 : 8)
-                            radius: Config.radius(14)
+                            radius: Config.corner.card
                             color: msg.own ? Config.colours.active : Config.colours.card
                             border.width: root.marked && root.marked === msg.evt.event_id ? 2 : 0
                             border.color: Config.colours.subtext
@@ -1275,7 +1288,7 @@ Item {
                                     visible: !!msg.modelData.image
                                     width: fitWidth * ratio > 280 ? 280 / ratio : fitWidth
                                     height: width * ratio
-                                    radius: Config.radius(10)
+                                    radius: Config.corner.inner
                                     color: Config.colours.button
 
                                     Text {
@@ -1325,7 +1338,7 @@ Item {
                                     selectionColor: Config.colours.blue
                                     selectedTextColor: "#000000"
                                     font.family: Config.font.family
-                                    font.pointSize: Config.font.small
+                                    font.pointSize: Config.body
                                     font.italic: msg.evt.type === "m.room.encrypted" && !msg.evt.decrypted_type
                                     onLinkActivated: link => Qt.openUrlExternally(link)
 
@@ -1372,7 +1385,7 @@ Item {
                             y: Math.round(bubble.height <= height + 12 ? (bubble.height - height) / 2 : Math.max(0, Math.min(bubble.height - height, pointerY - height / 2)))
                             width: buttons.width + 4
                             height: 30
-                            radius: Config.radius(15)
+                            radius: Config.corner.card
                             color: Config.colours.card
                             visible: msg.actionable && (menu.open ? msg.menuOpen : hover.hovered && !timeline.moving)
 
@@ -1422,7 +1435,7 @@ Item {
                         text: "Failed to send · Try again"
                         color: Config.colours.red
                         font.family: Config.font.family
-                        font.pointSize: Config.font.small
+                        font.pointSize: Config.body
                         font.underline: retryArea.containsMouse
 
                         MouseArea {
@@ -1457,7 +1470,7 @@ Item {
 
                                 width: chipRow.implicitWidth + 16
                                 height: 24
-                                radius: Config.radius(12)
+                                radius: Config.corner.card
                                 color: mine ? Config.colours.active : chipArea.containsMouse ? Config.colours.buttonHover : Config.colours.card
 
                                 Surface {}
@@ -1529,7 +1542,7 @@ Item {
                         elide: Text.ElideRight
                         color: Config.colours.text
                         font.family: Config.font.title
-                        font.pointSize: Config.font.small
+                        font.pointSize: Config.body
                         font.bold: true
                     }
 
@@ -1593,7 +1606,7 @@ Item {
                     color: Config.colours.text
                     selectionColor: Config.colours.subtext
                     font.family: Config.font.family
-                    font.pointSize: Config.font.small
+                    font.pointSize: Config.body
 
                     // Enter sends, Shift+Enter adds a line. Escape first gives up replying or
                     // editing, then closes the room.
@@ -1669,7 +1682,7 @@ Item {
             anchors.bottomMargin: -3
             width: 16
             height: 16
-            radius: Config.radius(8)
+            radius: Config.radius(height / 2)
             visible: roomAvatar.bridge !== ""
             color: Config.border.colour
 
@@ -1749,7 +1762,7 @@ Item {
 
         implicitWidth: 28
         implicitHeight: 28
-        radius: Config.radius(14)
+        radius: Config.corner.card
         color: messageArea.containsMouse || active ? Config.colours.buttonHover : "transparent"
 
         Surface {}
@@ -1774,7 +1787,7 @@ Item {
     }
 
     component Anim: NumberAnimation {
-        duration: 250
+        duration: Config.motion.panel
         easing.type: Easing.OutCubic
     }
 }

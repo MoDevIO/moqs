@@ -129,14 +129,26 @@ Item {
 
                     implicitWidth: 92
                     implicitHeight: 84
-                    radius: Config.radius(14)
-                    color: asking ? Config.colours.red : selected ? Config.colours.active : hover.hovered ? Config.colours.buttonHover : Config.colours.button
+                    radius: Config.corner.card
+                    color: asking ? Config.colours.red : selected ? Config.colours.buttonHover : Config.colours.button
 
                     Surface {}
 
+                    // Which one Enter takes.
+                    Rectangle {
+                        anchors.fill: parent
+                        // Over a theme's edges.
+                        z: 11
+                        visible: button.selected && !button.asking
+                        radius: parent.radius
+                        color: "transparent"
+                        border.width: 2
+                        border.color: Config.colours.active
+                    }
+
                     Behavior on color {
                         ColorAnimation {
-                            duration: 150
+                            duration: Config.motion.quick
                         }
                     }
 
@@ -160,7 +172,7 @@ Item {
                         Text {
                             Layout.alignment: Qt.AlignHCenter
                             text: button.modelData.icon
-                            color: button.selected || button.asking ? Config.colours.activeText : Config.colours.text
+                            color: button.asking ? Config.colours.activeText : Config.colours.text
                             font.family: Config.font.family
                             font.pointSize: 20
                         }
@@ -168,9 +180,9 @@ Item {
                         Text {
                             Layout.alignment: Qt.AlignHCenter
                             text: button.asking ? "Sure?" : button.modelData.label
-                            color: button.selected || button.asking ? Config.colours.activeText : Config.colours.subtext
+                            color: button.asking ? Config.colours.activeText : button.selected ? Config.colours.text : Config.colours.subtext
                             font.family: Config.font.family
-                            font.pointSize: Config.font.small
+                            font.pointSize: Config.body
                         }
                     }
                 }
@@ -179,7 +191,7 @@ Item {
     }
 
     component Anim: NumberAnimation {
-        duration: 250
+        duration: Config.motion.panel
         easing.type: Easing.OutCubic
     }
 }

@@ -22,7 +22,7 @@ Rectangle {
 
     Behavior on color {
         ColorAnimation {
-            duration: 120
+            duration: Config.motion.quick
         }
     }
 
@@ -57,7 +57,7 @@ Rectangle {
             elide: Text.ElideRight
             color: root.active ? Config.colours.activeText : Config.colours.text
             font.family: Config.font.family
-            font.pointSize: Config.font.small
+            font.pointSize: Config.body
         }
 
         Text {

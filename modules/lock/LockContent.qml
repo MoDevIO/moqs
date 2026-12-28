@@ -51,7 +51,7 @@ Item {
 
     Behavior on opacity {
         NumberAnimation {
-            duration: 400
+            duration: Config.motion.slow
             easing.type: Easing.OutCubic
         }
     }
@@ -188,7 +188,7 @@ Item {
 
         implicitWidth: 230
         implicitHeight: 64
-        radius: Config.radius(Config.border.rounding - Config.dashboard.padding / 2)
+        radius: Config.corner.card
         color: Config.colours.card
 
         RowLayout {
@@ -214,7 +214,7 @@ Item {
                     elide: Text.ElideRight
                     color: Config.colours.text
                     font.family: Config.font.title
-                    font.pointSize: Config.font.small
+                    font.pointSize: Config.body
                     font.bold: true
                 }
 

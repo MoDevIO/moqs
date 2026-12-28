@@ -89,7 +89,7 @@ Item {
                         text: "Permission needed"
                         color: Config.colours.text
                         font.family: Config.font.title
-                        font.pointSize: Config.font.size
+                        font.pointSize: Config.heading
                         font.bold: true
                     }
 
@@ -99,7 +99,7 @@ Item {
                         wrapMode: Text.Wrap
                         color: Config.colours.subtext
                         font.family: Config.font.family
-                        font.pointSize: Config.font.small
+                        font.pointSize: Config.body
                     }
                 }
             }
@@ -123,7 +123,7 @@ Item {
                 text: "Cancel"
                 color: cancel.containsMouse ? Config.colours.text : Config.colours.subtext
                 font.family: Config.font.family
-                font.pointSize: Config.font.small
+                font.pointSize: Config.body
 
                 MouseArea {
                     id: cancel
@@ -139,7 +139,7 @@ Item {
     }
 
     component Anim: NumberAnimation {
-        duration: 250
+        duration: Config.motion.panel
         easing.type: Easing.OutCubic
     }
 }

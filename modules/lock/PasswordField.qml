@@ -96,11 +96,11 @@ ColumnLayout {
 
                 NumberAnimation {
                     to: 0.3
-                    duration: 400
+                    duration: Config.motion.slow
                 }
                 NumberAnimation {
                     to: 1
-                    duration: 400
+                    duration: Config.motion.slow
                 }
             }
         }
@@ -161,7 +161,7 @@ ColumnLayout {
 
         Behavior on opacity {
             NumberAnimation {
-                duration: 150
+                duration: Config.motion.quick
             }
         }
     }

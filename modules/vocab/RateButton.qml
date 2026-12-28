@@ -17,7 +17,7 @@ Rectangle {
     signal clicked
 
     implicitHeight: 52
-    radius: Config.radius(12)
+    radius: Config.corner.card
     color: area.pressed ? Config.colours.buttonHover : area.containsMouse ? Config.colours.buttonHover : Config.colours.button
 
     Surface {}
@@ -26,7 +26,7 @@ Rectangle {
 
     Behavior on color {
         ColorAnimation {
-            duration: 100
+            duration: Config.motion.quick
         }
     }
 
@@ -42,7 +42,7 @@ Rectangle {
             Rectangle {
                 implicitWidth: 16
                 implicitHeight: 16
-                radius: Config.radius(4)
+                radius: Config.corner.bar
                 color: "transparent"
                 border.width: 1
                 border.color: Config.colours.muted
