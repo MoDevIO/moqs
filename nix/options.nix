@@ -256,11 +256,39 @@ in
     };
   };
 
-  navidrome = login {
-    name = "Navidrome";
-    url = "";
-    urlExample = "https://music.example.com";
-    usernameDescription = "Navidrome username.";
+  music = {
+    enable = mkEnableOption "the music panel, a Music Assistant client and player";
+
+    url = mkOption {
+      type = types.str;
+      default = "";
+      example = "https://mass.example.com";
+      description = "Music Assistant's address, as opened in a browser.";
+    };
+
+    tokenFile = mkOption {
+      type = types.nullOr types.str;
+      default = null;
+      example = "/run/secrets/music-assistant";
+      description = ''
+        File containing an access token, made in Music Assistant under your profile. Read at
+        runtime, so it stays out of the Nix store.
+      '';
+    };
+
+    tokenCommand = mkOption {
+      type = types.nullOr types.str;
+      default = null;
+      example = "pass show music-assistant";
+      description = "Command printing the access token on its first line. Alternative to `tokenFile`.";
+    };
+
+    name = mkOption {
+      type = types.nullOr types.str;
+      default = null;
+      example = "Mo's Laptop";
+      description = "This device's name in Music Assistant. `null` uses the host name.";
+    };
   };
 
   school = {

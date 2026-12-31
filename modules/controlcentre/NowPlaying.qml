@@ -5,20 +5,20 @@ import qs.config
 import qs.modules.music
 import qs.services
 
-// Media from any MPRIS player plus the shell's own Navidrome player. Shows what's playing,
+// Media from any MPRIS player plus the shell's own, Music Assistant (see Player). Shows what's playing,
 // or the source picked with the switcher when there are several.
 Rectangle {
     id: root
 
-    // Every source as { key, name, player? }; no `player` means the Navidrome player.
+    // Every source as { key, name, player? }; no `player` means the shell's own.
     readonly property var sources: {
         const list = [];
         if (Player.current)
-            list.push({ key: "moqs", name: "Navidrome" });
+            list.push({ key: "moqs", name: Player.local ? "Music Assistant" : `Music Assistant · ${Player.active?.name ?? ""}` });
         for (const p of Mpris.players.values) {
-            // playerctld only mirrors another player, and our own mpv is already the
-            // Navidrome source.
-            if (p.dbusName.endsWith(".playerctld") || p.dbusName.startsWith("org.mpris.MediaPlayer2.mpv.Navidrome."))
+            // playerctld only mirrors another player, and our own MPRIS player is already
+            // there as the first source.
+            if (p.dbusName.endsWith(".playerctld") || p.dbusName.startsWith("org.mpris.MediaPlayer2.moqs."))
                 continue;
             list.push({ key: p.dbusName, name: p.identity || "Player", player: p });
         }
@@ -36,7 +36,7 @@ Rectangle {
 
     readonly property string title: own ? Player.current?.title ?? "" : player?.trackTitle ?? ""
     readonly property string artist: own ? Player.current?.artist ?? "" : player?.trackArtist ?? ""
-    readonly property string art: own ? Navidrome.coverUrl(Player.current?.coverArt ?? "", 160) : player?.trackArtUrl ?? ""
+    readonly property string art: own ? Player.coverUrl(160) : player?.trackArtUrl ?? ""
     readonly property bool playing: !!source && isPlaying(source)
     readonly property real position: own ? Player.position : player?.position ?? 0
     readonly property real length: own ? Player.duration : player?.lengthSupported ? player.length : 0

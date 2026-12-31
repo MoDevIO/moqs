@@ -81,6 +81,8 @@ in
   imports = [
     (lib.mkRenamedOptionModule [ "services" "moqs" "vocab" "aids" ] [ "services" "moqs" "ai" ])
     (lib.mkRenamedOptionModule [ "services" "moqs" "vocab" "mnemonics" ] [ "services" "moqs" "ai" ])
+    # Navidrome is one of Music Assistant's sources now.
+    (lib.mkRemovedOptionModule [ "services" "moqs" "navidrome" ] "The music panel is a Music Assistant client now: add Navidrome there as a music source (OpenSubsonic), and set services.moqs.music (enable, url, tokenFile or tokenCommand).")
     # The timetable comes from the class dashboard now, not from WebUntis.
     (lib.mkRemovedOptionModule [ "services" "moqs" "webuntis" ] "The timetable and homework come from the class dashboard (klas.tilt.mn) now: set services.moqs.school (enable, tokenFile or tokenCommand; cancelledRooms, subjects with `subject` in place of `untis`). Your own homework lives on the site too now.")
   ];
@@ -121,6 +123,7 @@ in
         users.${cfg.user}.services.moqs = builtins.removeAttrs cfg [
           "user"
           "greeter"
+          "navidrome"
           "webuntis"
         ]
         # Without the old names' aliases, which Home Manager has as well.

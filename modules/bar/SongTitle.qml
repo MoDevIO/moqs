@@ -8,8 +8,8 @@ import qs.services
 Item {
     id: root
 
-    // The shell's own player, or any other (not playerctld, which mirrors one, nor our own mpv).
-    readonly property var player: Player.playing ? null : Mpris.players.values.find(p => p.isPlaying && !p.dbusName.endsWith(".playerctld") && !p.dbusName.startsWith("org.mpris.MediaPlayer2.mpv.Navidrome.")) ?? null
+    // The shell's own player, or any other (not playerctld, which mirrors one, nor our own over MPRIS).
+    readonly property var player: Player.playing ? null : Mpris.players.values.find(p => p.isPlaying && !p.dbusName.endsWith(".playerctld") && !p.dbusName.startsWith("org.mpris.MediaPlayer2.moqs.")) ?? null
     readonly property string song: {
         const own = Player.playing;
         const title = own ? Player.current?.title : player?.trackTitle;

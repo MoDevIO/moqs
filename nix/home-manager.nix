@@ -68,9 +68,23 @@ let
         )
       )
     } $out/airdrop.json
-    ${lib.optionalString cfg.navidrome.enable ''
-      cp ${pkgs.writeText "navidrome.json" (settings cfg.navidrome { })} $out/navidrome.json
-      ln -s ${pkgs.mpvScripts.mpris} $out/mpv-mpris
+    ${lib.optionalString cfg.music.enable ''
+      cp ${
+        pkgs.writeText "music.json" (
+          builtins.toJSON (
+            {
+              inherit (cfg.music) url;
+              tokenCommand =
+                if cfg.music.tokenCommand != null then
+                  cfg.music.tokenCommand
+                else
+                  "cat ${lib.escapeShellArg cfg.music.tokenFile}";
+            }
+            // lib.optionalAttrs (cfg.music.name != null) { inherit (cfg.music) name; }
+          )
+        )
+      } $out/music.json
+      ln -s ${pkgs.callPackage ./music-python.nix { }} $out/music-python
     ''}
     ${lib.optionalString cfg.matrix.enable ''
       cp ${pkgs.writeText "matrix.json" (settings cfg.matrix { })} $out/matrix.json
@@ -156,6 +170,8 @@ in
   imports = [
     (lib.mkRenamedOptionModule [ "services" "moqs" "vocab" "aids" ] [ "services" "moqs" "ai" ])
     (lib.mkRenamedOptionModule [ "services" "moqs" "vocab" "mnemonics" ] [ "services" "moqs" "ai" ])
+    # Navidrome is one of Music Assistant's sources now.
+    (lib.mkRemovedOptionModule [ "services" "moqs" "navidrome" ] "The music panel is a Music Assistant client now: add Navidrome there as a music source (OpenSubsonic), and set services.moqs.music (enable, url, tokenFile or tokenCommand).")
     # The timetable comes from the class dashboard now, not from WebUntis.
     (lib.mkRemovedOptionModule [ "services" "moqs" "webuntis" ] "The timetable and homework come from the class dashboard (klas.tilt.mn) now: set services.moqs.school (enable, tokenFile or tokenCommand; cancelledRooms, subjects with `subject` in place of `untis`). Your own homework lives on the site too now.")
   ];
@@ -183,9 +199,17 @@ in
             message = "services.moqs.greeter is the login screen, which is system-wide: set it in your NixOS configuration (with nixosModules.default), not in Home Manager.";
           }
         ]
-          ++ loginAssertions "navidrome" cfg.navidrome
           ++ loginAssertions "matrix" cfg.matrix
-          ++ lib.optional cfg.navidrome.enable (oneOf "navidrome" "url" cfg.navidrome.url cfg.navidrome.urlFile)
+          ++ lib.optionals cfg.music.enable [
+            {
+              assertion = cfg.music.url != "";
+              message = "services.moqs.music: set url to Music Assistant's address.";
+            }
+            {
+              assertion = (cfg.music.tokenFile == null) != (cfg.music.tokenCommand == null);
+              message = "services.moqs.music: set exactly one of tokenFile or tokenCommand.";
+            }
+          ]
           ++ [
             {
               assertion = lib.hasInfix "%s" cfg.launcher.searchEngine;
@@ -243,7 +267,6 @@ in
             wl-clipboard
             xdg-utils
           ]
-          ++ lib.optional cfg.navidrome.enable mpv
           ++ lib.optional cfg.matrix.enable gomuks-web;
 
         systemd.user.services.gomuks-web = lib.mkIf (cfg.matrix.enable && cfg.matrix.gomuks.enable) {

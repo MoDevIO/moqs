@@ -16,9 +16,9 @@
       # The QML sources only; settings files are added by the module.
       packages = forAllSystems (pkgs: {
         default = pkgs.callPackage ./nix/package.nix { };
-        # For running from a checkout: `nix build .#mpv-mpris -o mpv-mpris` gives the music
-        # player MPRIS, as the module does.
-        mpv-mpris = pkgs.mpvScripts.mpris;
+        # For running from a checkout: `nix build .#music-python -o music-python` gives the
+        # music player its Python libraries, as the module does.
+        music-python = pkgs.callPackage ./nix/music-python.nix { };
         # For running from a checkout: `nix build .#german-words -o german-words.txt` gives the
         # vocabulary's sound-alike keywords their word list, as the package has.
         german-words = (pkgs.callPackage ./nix/package.nix { }).germanWords;

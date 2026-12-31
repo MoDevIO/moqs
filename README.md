@@ -69,7 +69,7 @@ A minimal [Quickshell](https://quickshell.org) shell for Hyprland. Black frame a
 | Top centre | Control centre: large tiles for Wi-Fi, Bluetooth, AirDrop and the power profile, with lists; below them small ones for switches and tools, those with a dot in the corner having more behind it (pointed at, the dot is a chevron; a right-click opens it too): Do not disturb, Keep awake, Night light (hyprsunset from sunset to sunrise where the weather is; a click turns it on or off until the next one), Clipboard (its history), Look (how the bar shows workspaces, the theme, and the audio visualizer: cava's levels as bars along the bottom border while something plays, as high as set there), Capture (a click dims the screen to pick what to take: click a window, drag a region, or press Space for the whole screen, Esc to give up; with Shift held the screenshot stays in place to draw on first: pen, highlighter, line, arrow, rectangle, ellipse, text and pixelate, each with its key (P, H, L, A, R, E, T, X), 1 to 7 for the colour, Ctrl+Z to undo, Shift for straight lines and even shapes, then Enter copies and saves it and Esc throws it away; its chevron also has the screen or the active window at once, and recording a picked window or region or the screen; while recording, the tile or the red dot left of the clock stops it; saved to `~/Pictures/Screenshots`, screenshots also copied; **Copy text** reads the text in a picked window or region with tesseract and copies it, in the languages of `services.moqs.capture.ocrLanguages`, English and German by default; `qs ipc call capture screenshot|text|record pick|screen|window`), then volume with output picker, brightness, now playing | Click the clock |
 | Top centre | Games: the control centre turns into a compact grid of every installed game's cover, the last played first: Steam's (from its manifests, with the covers from Steam's library cache) and apps in the Game category, which show their icon on a card of the same shape. The d-pad or left stick (or the arrows) move, A or Enter plays the picked one, or switches to it if it's running (a green dot), LB and RB jump a row, B or Escape goes back to the control centre, or closes it if it wasn't open. Controllers are read from `/dev/input`, so you must be in the `input` group. A small pane under the clock says when a controller connects. With Steam running, turn off Steam's own reaction to the button (Settings → Controller → Guide Button Focuses Steam) or both open | Tapping a controller's Xbox (Guide, PS, Home) button, or `qs ipc call games toggle` (also `open`, `close`). Holding the button instead shows a small pane under the clock, and after two seconds disconnects that controller (one on Bluetooth) |
 | Top centre | Displays: arrange the connected displays side by side (drag them into place; they snap edge to edge) or mirrored (click the one the others show), with the resolution and scale of the display clicked; with one display, just those two. Applied through `hyprctl`, and undone after 15 seconds unless kept, so a mode that doesn't work can't leave you stuck. Kept changes last until Hyprland reads its config again; put them there to have them for good | `qs ipc call displays open` (also `close`) |
-| Bottom left | Navidrome music player, playing through mpv | Push the pointer into the corner |
+| Bottom left | Music player for [Music Assistant](https://music-assistant.io): Navidrome, Tidal, Spotify and its other sources, playing here or on any of its players | Push the pointer into the corner |
 | Bottom right | Matrix client with end-to-end encryption through gomuks | Push the pointer into the corner |
 | Bottom centre | Dashboard: timetable, homework and exams from the class dashboard (klas.tilt.mn), weather, Home Assistant | Drag the bottom border up |
 
@@ -86,7 +86,10 @@ A minimal [Quickshell](https://quickshell.org) shell for Hyprland. Black frame a
 - **Wi-Fi:** connect and disconnect from the list, with a password field for new secured networks.
 - **Bluetooth:** connect, disconnect and pair.
 - **Clipboard history** (via [cliphist](https://github.com/sentriz/cliphist)): the shell records what you copy while it runs, text and images. The Clipboard tile lists it newest first with image thumbnails. Type to search, click or press Enter to copy an entry back, ↑/↓ to move, × to remove one, the bin (clicked twice) to clear everything. Copies that password managers mark as sensitive aren't kept.
-- **Music:** search, album lists (new, random, most played), queueing a whole album from any track, seeking. Plays are reported back to Navidrome. The player shows up over MPRIS as "Navidrome", so `playerctl -p mpv` and media keys control it.
+- **Music** (through [Music Assistant](https://music-assistant.io)): search, album lists (new, random, most played), queueing a whole album from any track, seeking.
+  - **Sources:** chips under the search narrow everything to one source. With all of them, your own music (Navidrome) comes first, then Tidal, Spotify and the rest; what several have is listed once, and plays from the first of them, unless Music Assistant's own settings say to pick another copy.
+  - **Where it plays:** on this device, which Music Assistant sees as one of its players while the shell runs. The line under the song leads to the others (speakers, TVs, other computers) and the volume of the one in use. Picking one moves the music there; one that's already playing something is just controlled instead.
+  - The song shows over MPRIS as "Music Assistant", wherever it plays, so `playerctl -p moqs` and media keys control it.
 - **Matrix:** room list with avatars and unread counts, conversations, sending with Markdown, older history on scroll. Pointing at a message shows buttons to react (with any emoji, searchable), reply and copy, and `⋯` for its menu; a right-click opens that at the pointer, with Edit and Delete for your own messages (Delete asks once more). Text can be selected with the mouse to copy a part of it, and links are clickable. Replies show the message they answer; click it to go there. ↑ in an empty field edits your last message, and one that failed to send can be tried again. While you read further up the view stays put, and a button counts what's new and leads back down. Esc gives up a reply or an edit. Invites show on top of the room list with Accept and Deny. Chips above the list narrow it to Discord, Signal, Telegram, WhatsApp or plain Matrix rooms. Rooms bridged from Discord, Signal, Telegram or WhatsApp get that network's icon on their avatar, going by their members' IDs (`@discord_…`, `@signalbot`, …). Right-click a room to rename it just for you: Enter saves, an empty name goes back to the room's own. These names are kept in `$XDG_STATE_HOME/moqs/matrix-names.json`.
 - **Timetable** (from the class dashboard, [klas.tilt.mn](https://klas.tilt.mn), through its API with your account's token): today's lessons until the last one is over, then the next day that has lessons. The lesson running now is highlighted, and cancelled lessons (by WebUntis or by a cancellation entered on the site) are marked. Back-to-back lessons with the same subject, teacher, room and notes show as one long lesson. Arrows in the header browse other school days; reopening the dashboard goes back. Cancelled lessons are red; lessons in rooms listed in `cancelledRooms` count as cancelled. The coming two weeks are checked every two minutes, and a notification lists what changed on a day (cancelled, added, moved, new room or teacher), also for changes made while the shell wasn't running.
 - **Homework:** the class's homework and your own, by due date: red when due today or overdue (open homework stays listed for two weeks past its date), orange for tomorrow, yellow within three days. Everything lives on the site: ticking homework off ticks it there, for you alone, so the web app shows it too. The pencil renames an entry (a new revision there, like "suggest an edit"); × (clicked twice) deletes one you made; a lock marks those only you see. To add one, type its subject (a short name from `subjects`, the class's short name like `E` or `M`, or the full name), the task and optionally a date, e.g. `Eng S. 42 bis 21.11.`: subject and date are picked out and shown under the field before you press Enter. Dates can be `21.11.`, `21.11.2026`, `2026-11-21`, today/heute, tomorrow/morgen, übermorgen or a weekday; without one, the subject's next lesson sets it. It's made on the site, only for you; start the text with `!` to post it for the whole class (`! Eng S. 42 bis 21.11.`).
@@ -132,11 +135,10 @@ The flake has a Home Manager module and a NixOS wrapper around it, both configur
   services.moqs = {
     enable = true;
 
-    navidrome = {
+    music = {
       enable = true;
-      url = "https://music.example.com";
-      username = "me";
-      passwordFile = "/run/secrets/navidrome"; # or: passwordCommand = "pass show navidrome";
+      url = "https://mass.example.com"; # Music Assistant
+      tokenFile = "/run/secrets/music-assistant"; # or: tokenCommand = "pass show music-assistant";
     };
 
     matrix = {
@@ -198,7 +200,7 @@ This needs the Home Manager NixOS module as well. The settings are passed on to 
   services.moqs = {
     enable = true;
     user = "alice";
-    # navidrome = { … }; matrix = { … }; school = { … }; weather = { … }; hass = { … }; ai = { … }; as above
+    # music = { … }; matrix = { … }; school = { … }; weather = { … }; hass = { … }; ai = { … }; as above
   };
 }
 ```
@@ -208,15 +210,15 @@ Don't put `homeManagerModules.default` in a NixOS module list. It stops with an 
 ### What the module does
 
 - Turns on `programs.quickshell`, started from `hyprland-session.target`. Change the target with `services.moqs.systemdTarget`.
-- Installs the shell to `~/.config/quickshell`, together with `settings.json`, `airdrop.json`, `navidrome.json`, `matrix.json`, `school.json`, `weather.json`, `hass.json` and `ai.json` generated from your settings.
+- Installs the shell to `~/.config/quickshell`, together with `settings.json`, `airdrop.json`, `music.json`, `matrix.json`, `school.json`, `weather.json`, `hass.json` and `ai.json` generated from your settings.
 - Installs the programs the shell runs:
   - always: `brightnessctl`, `cliphist`, `curl`, `libnotify`, `wl-clipboard` and `zenity`
-  - with Navidrome enabled: `mpv`, plus [mpv-mpris](https://github.com/hoyon/mpv-mpris) loaded into the shell's own mpv
+  - with music enabled: a Python with [aiosendspin](https://github.com/Sendspin/aiosendspin) and [sendspin](https://github.com/Sendspin/sendspin-cli), Music Assistant's player protocol, for the shell alone
   - with Matrix enabled: `gomuks-web`, plus a user service to run it (turn the service off with `matrix.gomuks.enable = false`)
 
 Passwords never go into the Nix store. Give exactly one of `passwordFile` (read at runtime) or `passwordCommand` (its first output line is used).
 
-Other settings you'd rather keep out of the store too can come from files read at runtime, such as sops-nix or agenix secrets: `urlFile` and `usernameFile` for Navidrome and Matrix, and `weather.locationFile`, each instead of the plain setting. The shell runs as you, so these files (and `passwordFile`s and `tokenFile`s) have to be readable by you: with sops-nix, give the secrets `owner = "<you>";`. When one isn't readable, the panel says so.
+Other settings you'd rather keep out of the store too can come from files read at runtime, such as sops-nix or agenix secrets: `urlFile` and `usernameFile` for Matrix, and `weather.locationFile`, each instead of the plain setting. The shell runs as you, so these files (and `passwordFile`s and `tokenFile`s) have to be readable by you: with sops-nix, give the secrets `owner = "<you>";`. When one isn't readable, the panel says so.
 
 ### Options
 
@@ -235,10 +237,10 @@ Other settings you'd rather keep out of the store too can come from files read a
 | `greeter.package` | `pkgs.quickshell` | NixOS module only: the Quickshell it runs |
 | `airdrop.name` | `null` | Name others see for AirDrop and LocalSend; `null` means the host name |
 | `airdrop.localsend` | `true` | LocalSend along with AirDrop; the NixOS module opens port 53317 (TCP and UDP) for it |
-| `navidrome.enable` | `false` | Configure the music panel |
-| `navidrome.url` | (none) | Navidrome server URL |
-| `navidrome.username` | (none) | Navidrome username |
-| `navidrome.passwordFile` / `passwordCommand` | `null` | Where the password comes from |
+| `music.enable` | `false` | Configure the music panel |
+| `music.url` | (none) | Music Assistant's address, as opened in a browser |
+| `music.tokenFile` / `tokenCommand` | `null` | Where its access token comes from; made in Music Assistant under your profile |
+| `music.name` | `null` | This device's name in Music Assistant; `null` means the host name |
 | `matrix.enable` | `false` | Configure the Matrix panel |
 | `matrix.url` | `"http://localhost:29325"` | gomuks web address |
 | `matrix.username` | (none) | gomuks web username |
@@ -386,8 +388,9 @@ Without the Nix module, put the panel settings next to `shell.qml`. These files 
 // (default: true; its certificate is made with openssl, which has to be on PATH)
 { "name": "Mo's Laptop", "localsend": true }
 
-// navidrome.json
-{ "url": "https://music.example.com", "username": "me", "password": "…" }
+// music.json: Music Assistant's address and an access token made there, under your profile;
+// "tokenCommand" works instead of "token". "name" (this device's name there) is optional
+{ "url": "https://mass.example.com", "token": "…" }
 
 // matrix.json
 { "url": "http://localhost:29325", "username": "gomuks", "password": "…" }
@@ -414,10 +417,10 @@ Without the Nix module, put the panel settings next to `shell.qml`. These files 
 }
 ```
 
-The logins accept `"passwordCommand"` instead of `"password"`, and `hass.json` `"tokenCommand"` instead of `"token"`. Any of `"url"`, `"username"`, `"school"` and `"location"` can instead be `"urlFile"`, `"usernameFile"`, … naming a file whose first line is the value. For MPRIS (playerctl) on the music player, link in mpv-mpris; restart the shell's mpv afterwards if it is already running:
+The logins accept `"passwordCommand"` instead of `"password"`, and `hass.json` `"tokenCommand"` instead of `"token"`. Any of `"url"`, `"username"`, `"school"` and `"location"` can instead be `"urlFile"`, `"usernameFile"`, … naming a file whose first line is the value. The music panel needs its Python libraries linked in:
 
 ```sh
-nix build .#mpv-mpris -o mpv-mpris
+nix build .#music-python -o music-python
 ```
 
 For the vocabulary's sound-alike words (mnemonic suggestions), link in the word list the package has:
@@ -432,7 +435,7 @@ Sizes, corners and speeds live in `config/Config.qml`, colours and fonts in `con
 shell.qml        entry point: one frame per screen
 config/          Config singleton: sizes, colours, fonts
 modules/         Frame, bar, notifications, control centre, music, matrix, dashboard
-services/        Notifications, Owly, LocalSend, Navidrome, mpv player, Matrix, school (klas.tilt.mn), weather, Home Assistant, brightness, CPU/RAM
+services/        Notifications, Owly, LocalSend, Music Assistant and its player, Matrix, school (klas.tilt.mn), weather, Home Assistant, brightness, CPU/RAM
 nix/             package, Home Manager and NixOS modules
 ```
 
